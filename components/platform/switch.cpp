@@ -131,10 +131,14 @@ namespace Platform::Switch
 
     std::pair<int, int> getDisplaySize()
     {
+#ifdef __SWITCH2__
+        return { 1920, 1080 };
+#else
         // as of the last time the systems messages were read which SDL does whenever it looks for events
         if (appletGetOperationMode() == AppletOperationMode_Handheld)
             return { 1280, sScreenHeight };
         return { 1920, 1080 };
+#endif
     }
 
     void showFatalError(const std::string& title, const std::string& message)

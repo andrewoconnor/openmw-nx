@@ -40,16 +40,18 @@ target_include_directories(nxcompat SYSTEM PUBLIC compat/include)
 # -----------------------------------------------------------------------------------------------------------
 # Desktop OpenGL entry points. See glshim/nxgl.c.
 
-find_library(OPENMW_SWITCH_EGL_LIBRARY EGL REQUIRED)
-find_library(OPENMW_SWITCH_GLAPI_LIBRARY glapi REQUIRED)
-find_library(OPENMW_SWITCH_DRM_NOUVEAU_LIBRARY drm_nouveau REQUIRED)
+if(NOT NINTENDO_SWITCH2)
+    find_library(OPENMW_SWITCH_EGL_LIBRARY EGL REQUIRED)
+    find_library(OPENMW_SWITCH_GLAPI_LIBRARY glapi REQUIRED)
+    find_library(OPENMW_SWITCH_DRM_NOUVEAU_LIBRARY drm_nouveau REQUIRED)
 
-add_library(nxgl STATIC glshim/nxgl.c)
-target_link_libraries(nxgl INTERFACE
-    "${OPENMW_SWITCH_EGL_LIBRARY}"
-    "${OPENMW_SWITCH_GLAPI_LIBRARY}"
-    "${OPENMW_SWITCH_DRM_NOUVEAU_LIBRARY}"
-)
+    add_library(nxgl STATIC glshim/nxgl.c)
+    target_link_libraries(nxgl INTERFACE
+        "${OPENMW_SWITCH_EGL_LIBRARY}"
+        "${OPENMW_SWITCH_GLAPI_LIBRARY}"
+        "${OPENMW_SWITCH_DRM_NOUVEAU_LIBRARY}"
+    )
+endif()
 
 # -----------------------------------------------------------------------------------------------------------
 # Mesa's OpenGL calls on a worker thread. See glthread/nxglthread.c.
@@ -64,7 +66,9 @@ pkg_check_modules(OPENMW_SWITCH_MESA_EGL REQUIRED egl)
 add_library(nxglthread OBJECT glthread/nxglthread.c)
 target_include_directories(nxglthread PUBLIC glthread)
 
-if(OPENMW_SWITCH_MESA_EGL_VERSION STREQUAL _mesa_checked_version)
+if(NINTENDO_SWITCH2)
+    set(OPENMW_SWITCH_GLTHREAD OFF PARENT_SCOPE)
+elseif(OPENMW_SWITCH_MESA_EGL_VERSION STREQUAL _mesa_checked_version)
     # devkitPro's source tree for that version, for the declarations of those structures.
     set(_mesa_commit 05fc4b1d449b8fe12cf1a47b46c4a1c1f4e4e3a6)
     set(_mesa_root "${_deps_dir}/mesa-${_mesa_commit}")
@@ -103,7 +107,11 @@ endif()
 # -----------------------------------------------------------------------------------------------------------
 # Memory allocator: mimalloc in place of the C library's. See malloc/nxmalloc.c.
 
-option(OPENMW_SWITCH_MIMALLOC "Replace the C library's memory allocator with mimalloc" ON)
+if(NINTENDO_SWITCH2)
+    set(OPENMW_SWITCH_MIMALLOC OFF)
+else()
+    option(OPENMW_SWITCH_MIMALLOC "Replace the C library's memory allocator with mimalloc" ON)
+endif()
 if(OPENMW_SWITCH_MIMALLOC)
     set(_mimalloc_name mimalloc-2.1.7)
     set(_mimalloc_root "${_deps_dir}/${_mimalloc_name}")

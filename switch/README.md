@@ -20,6 +20,22 @@ Then, from devkitPro's MSYS2 shell on Windows (or any shell with `DEVKITPRO` set
 Everything else (OpenSceneGraph, MyGUI, Bullet, Recast, Boost, ICU, SQLite, yaml-cpp) is downloaded and
 built as part of the OpenMW build. The first build takes a long time.
 
+### Switch 2
+
+Install the Switch 2 devkit ([ounce-devkit](https://github.com/ouncebrew/ounce-devkit): libounce and
+OunceVK) as well, then build with:
+
+    switch/build.sh --switch2
+
+The result is in `build-switch2/sdcard`. This build differs from the Switch 1 build in these ways:
+
+- OpenGL comes from OunceVK: Zink on Mesa's NVK Vulkan driver. OunceVK exports the desktop OpenGL entry
+  points itself, so `glshim/` is not built.
+- `glthread/` is not built. It only works with devkitPro's Mesa 20.1.
+- libounce already uses mimalloc as the C library's allocator, so `malloc/` is not built.
+- The game is drawn at 1920x1080 on the console's own screen and in the dock.
+- Linking ran out of memory in a 4 GB container and worked in a 12 GB one.
+
 ## Working on the code in CLion
 
 CLion cannot configure this build itself: it would run CMake as a Windows program, and devkitPro's

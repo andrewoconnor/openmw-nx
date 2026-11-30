@@ -7,7 +7,11 @@
 # The result is <build directory>/sdcard, whose contents go to the root of the SD card. On Windows it also
 # writes <build directory>/clion/compile_commands.json, for working on the code in CLion (see README.md).
 #
-# Options, all for profile-guided optimisation (see README.md):
+# Options:
+#     --switch2        Build for Switch 2 with libounce and OunceVK. The default build directory is then
+#                      build-switch2.
+#
+# Options for profile-guided optimisation (see README.md):
 #     --pgo=generate   Build an executable that counts what it executes.
 #     --pgo=use        Build an executable optimised by those counts.
 #     --pgo=off        Build without either.
@@ -21,9 +25,11 @@ set -e
 source_dir="$(cd "$(dirname "$0")/.." && pwd)"
 build_dir=
 pgo=
+switch2=
 profiles=()
 for argument in "$@"; do
     case "$argument" in
+        --switch2) switch2=1 ;;
         --pgo=generate | --pgo=use | --pgo=off) pgo="${argument#--pgo=}" ;;
         --profile=*) profiles+=("${argument#--profile=}") ;;
         -*)
@@ -33,7 +39,13 @@ for argument in "$@"; do
         *) build_dir="$argument" ;;
     esac
 done
-build_dir="${build_dir:-$source_dir/build-switch}"
+if [ -n "$switch2" ]; then
+    toolchain="$source_dir/switch/cmake/Switch2Toolchain.cmake"
+    build_dir="${build_dir:-$source_dir/build-switch2}"
+else
+    toolchain="$source_dir/switch/cmake/SwitchToolchain.cmake"
+    build_dir="${build_dir:-$source_dir/build-switch}"
+fi
 jobs="${JOBS:-$(nproc 2>/dev/null || echo 4)}"
 
 if [ -z "$DEVKITPRO" ]; then
@@ -76,7 +88,7 @@ if [ ${#profiles[@]} -gt 0 ]; then
 fi
 
 cmake -S "$source_dir" -B "$build_dir" -G "Unix Makefiles" \
-    -DCMAKE_TOOLCHAIN_FILE="$source_dir/switch/cmake/SwitchToolchain.cmake" \
+    -DCMAKE_TOOLCHAIN_FILE="$toolchain" \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
     -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \

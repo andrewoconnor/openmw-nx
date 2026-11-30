@@ -29,7 +29,12 @@ endif()
 
 # Mesa on Switch has no libGL, switch/glshim provides the entry points instead. Presetting the result
 # variable makes find_package(OpenGL) succeed with it, both here and in OpenSceneGraph's build.
-set(OPENGL_gl_LIBRARY nxgl CACHE STRING "OpenGL entry points for Nintendo Switch" FORCE)
+if(NINTENDO_SWITCH2)
+    find_library(OPENMW_SWITCH_EGL_LIBRARY EGL REQUIRED)
+    set(OPENGL_gl_LIBRARY "${OPENMW_SWITCH_EGL_LIBRARY}" CACHE STRING "OpenGL entry points for Nintendo Switch" FORCE)
+else()
+    set(OPENGL_gl_LIBRARY nxgl CACHE STRING "OpenGL entry points for Nintendo Switch" FORCE)
+endif()
 
 # OpenAL Soft is a static library here.
 add_compile_definitions(AL_LIBTYPE_STATIC)
