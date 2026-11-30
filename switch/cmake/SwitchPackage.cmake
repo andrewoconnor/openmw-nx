@@ -11,6 +11,14 @@ target_link_options(openmw PRIVATE
     "-Wl,--wrap=rename"
 )
 
+target_sources(openmw PRIVATE $<TARGET_OBJECTS:nxfsguard>)
+foreach(_function
+        fsFsCreateFile fsFsDeleteFile fsFsCreateDirectory fsFsDeleteDirectory fsFsDeleteDirectoryRecursively
+        fsFsCleanDirectoryRecursively fsFsRenameFile fsFsRenameDirectory fsFsOpenFile
+        fsFsSetConcatenationFileAttribute)
+    target_link_options(openmw PRIVATE "-Wl,--wrap=${_function}")
+endforeach()
+
 # The memory allocator. As objects for the same reason: nothing refers to them by any name the C library
 # does not have as well.
 if(TARGET nxmalloc)

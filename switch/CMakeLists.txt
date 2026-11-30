@@ -37,6 +37,10 @@ endfunction()
 add_library(nxcompat OBJECT compat/nxcompat.c)
 target_include_directories(nxcompat SYSTEM PUBLIC compat/include)
 
+add_library(nxfsguard OBJECT compat/nxfsguard.c compat/nxfspolicy.c)
+target_include_directories(nxfsguard SYSTEM PUBLIC compat/include)
+set_target_properties(nxfsguard PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
+
 # -----------------------------------------------------------------------------------------------------------
 # Desktop OpenGL entry points. See glshim/nxgl.c.
 

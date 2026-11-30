@@ -80,6 +80,21 @@ Paths in `openmw.cfg` must be written without the `sdmc:` prefix, for example
 The log is written to `switch/openmw/config/openmw.log`. When OpenMW is started with `nxlink -s openmw.nro`,
 the log is also sent to the PC.
 
+## Where OpenMW writes
+
+OpenMW only writes inside its own folder on the SD card, and only to these places:
+
+- `config/`, `saves/`, `screenshots/` and `cache/`. The shader cache of the graphics driver is in
+  `cache/shader-cache`.
+- `profile.bin`, `osg_stats.txt` and `pgo-profile.gcfn`, the profiling files described below.
+
+Everything else is read-only to it: the game data in `data/`, mods, `openmw.nro`, `openmw.cfg` and
+`resources/`, and all of the SD card outside its folder. The folder has to be directly inside `/switch`,
+such as `/switch/openmw`. `compat/nxfsguard.c` enforces this for all code in the program, including
+OpenSceneGraph, SDL, FFmpeg and the graphics driver. It checks every request to create, delete, rename
+or write a file or folder, and refuses the ones outside those places. Each refusal is written to the log
+as "Blocked a write outside OpenMW's folders". Reading is not restricted.
+
 ## Giving a build to others
 
 A zip with the `switch` folder from `build-switch/sdcard`, `INSTALL.txt` from this directory (the
@@ -227,6 +242,9 @@ does not work on this system; they are only part of the counting build.
 - `compat/`: the few POSIX functions that devkitA64's C library lacks (`dlopen` and friends, `sysconf`),
   and wrappers for three that behave differently: `pthread_create` (128 KiB default stack), `rename`
   (does not replace an existing file) and SDL's thread priorities (audio thread left at the lowest).
+  `nxfsguard.c` and `nxfspolicy.c` restrict writes to OpenMW's folders, see "Where OpenMW writes". The
+  linker sends libnx's file system calls through `nxfsguard.c` (`--wrap` in `cmake/SwitchPackage.cmake`).
+  `tests/nxfspolicy_test.c` tests the rules on a PC.
 - `CMakeLists.txt`: builds the above, plus Boost.ProgramOptions and ICU, which devkitPro does not package.
 - `sdcard/`: configuration files shipped on the SD card.
 - Changes to OpenMW itself are guarded by `__SWITCH__`.

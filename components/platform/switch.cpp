@@ -9,6 +9,8 @@
 #include <string_view>
 #include <system_error>
 
+#include <nxfsguard.h>
+#include <nxfspolicy.h>
 #include <nxglthread.h>
 #include <nxpgo.h>
 #include <switch.h>
@@ -85,6 +87,13 @@ namespace Platform::Switch
 
     void init()
     {
+        if (!nxfspolicySetRoot(getApplicationDirectory().c_str()))
+            throw std::runtime_error("OpenMW has to be installed in a folder directly inside /switch, such as "
+                                     "/switch/openmw. It is in "
+                + getApplicationDirectory().string());
+        nxfsguardSetDenyCallback([](const char* operation, const char* path) {
+            Log(Debug::Error) << "Blocked a write outside OpenMW's folders: " << operation << " " << path;
+        });
         // Sends stdout and stderr to the PC when started through nxlink, does nothing otherwise.
         if (R_SUCCEEDED(socketInitializeDefault()))
         {
@@ -102,6 +111,8 @@ namespace Platform::Switch
         svcGetThreadPriority(&sMainThreadPriority, CUR_THREAD_HANDLE);
 
         loadEnvironmentFile(getApplicationDirectory() / "environment.txt");
+
+        setenv("MESA_SHADER_CACHE_DIR", ("sdmc:" + (getApplicationDirectory() / "cache").string()).c_str(), 0);
 
         Profiler::start();
         Profiler::addCurrentThread("main");
