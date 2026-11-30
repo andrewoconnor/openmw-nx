@@ -18,6 +18,8 @@ static const char* const sWritableDirectories[] = { "config", "saves", "screensh
 
 static const char* const sWritableFiles[] = { "pgo-profile.gcfn", "profile.bin", "osg_stats.txt" };
 
+static const char* const sDriverProfileLog[] = { "config", "ouncevk", "profile.log" };
+
 static char toLower(char c)
 {
     return (c >= 'A' && c <= 'Z') ? (char)(c - 'A' + 'a') : c;
@@ -106,6 +108,10 @@ bool nxfspolicyIsWritable(const char* path)
         return false;
 
     const int count = split(path, components, 3);
+    if (count == 3 && componentIs(components[0], sDriverProfileLog[0])
+        && componentIs(components[1], sDriverProfileLog[1]) && componentIs(components[2], sDriverProfileLog[2]))
+        return true;
+
     if (count < 3 || !componentsEqual(components[0], root[0]) || !componentsEqual(components[1], root[1]))
         return false;
 

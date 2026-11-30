@@ -82,14 +82,17 @@ the log is also sent to the PC.
 
 ## Where OpenMW writes
 
-OpenMW only writes inside its own folder on the SD card, and only to these places:
+OpenMW writes to these places inside its own folder on the SD card:
 
 - `config/`, `saves/`, `screenshots/` and `cache/`. The shader cache of the graphics driver is in
-  `cache/shader-cache`.
+  `cache/shader-cache`, in place of OunceVK's shared cache in `sdmc:/config/ouncevk`.
 - `profile.bin`, `osg_stats.txt` and `pgo-profile.gcfn`, the profiling files described below.
 
+Outside its folder it writes one file: `sdmc:/config/ouncevk/profile.log`, the graphics driver's profile
+log. The driver only writes it when `sdmc:/config/ouncevk/profile-log.txt` exists.
+
 Everything else is read-only to it: the game data in `data/`, mods, `openmw.nro`, `openmw.cfg` and
-`resources/`, and all of the SD card outside its folder. The folder has to be directly inside `/switch`,
+`resources/`, and the rest of the SD card. The folder has to be directly inside `/switch`,
 such as `/switch/openmw`. `compat/nxfsguard.c` enforces this for all code in the program, including
 OpenSceneGraph, SDL, FFmpeg and the graphics driver. It checks every request to create, delete, rename
 or write a file or folder, and refuses the ones outside those places. Each refusal is written to the log

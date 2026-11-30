@@ -41,6 +41,8 @@ static void testWritablePaths(void)
         "/switch/openmw/pgo-profile.gcfn",
         "/SWITCH/OpenMW/Saves/x",
         "//switch//openmw///saves/x",
+        "/config/ouncevk/profile.log",
+        "/CONFIG/OunceVK/Profile.log",
     };
     for (size_t i = 0; i < sizeof(paths) / sizeof(paths[0]); ++i)
         expectWritable(paths[i], true);
@@ -87,6 +89,18 @@ static void testProtectedPaths(void)
         "/hbmenu.nro",
         "/atmosphere/contents/0100000000000000/exefs.nsp",
         "/config/ouncevk/shader-cache/x",
+        "/config/ouncevk",
+        "/config/ouncevk/",
+        "/config/ouncevk/profile-log.txt",
+        "/config/ouncevk/debug-sync.txt",
+        "/config/ouncevk/profile.log/x",
+        "/config/ouncevk/profile.log.",
+        "/config/ouncevk/../ouncevk/profile.log",
+        "/config/ouncevk/x/../profile.log",
+        "/config/ouncevk\\profile.log",
+        "/config/profile.log",
+        "/config/other/profile.log",
+        "/switch/openmw/profile.log",
         "/kaihen/lib/libounce.so.1",
         "/Nintendo/Contents/registered",
         "switch/openmw/saves/x",
