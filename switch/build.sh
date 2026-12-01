@@ -8,8 +8,8 @@
 # writes <build directory>/clion/compile_commands.json, for working on the code in CLion (see README.md).
 #
 # Options:
-#     --switch2        Build for Switch 2 with libounce and OunceVK. The default build directory is then
-#                      build-switch2.
+#     --switch2        Build for Switch 2 with libounce and OunceVK, with -O3. The default build directory
+#                      is then build-switch2.
 #
 # Options for profile-guided optimisation (see README.md):
 #     --pgo=generate   Build an executable that counts what it executes.
@@ -39,9 +39,11 @@ for argument in "$@"; do
         *) build_dir="$argument" ;;
     esac
 done
+optimisation=()
 if [ -n "$switch2" ]; then
     toolchain="$source_dir/switch/cmake/Switch2Toolchain.cmake"
     build_dir="${build_dir:-$source_dir/build-switch2}"
+    optimisation=("-DCMAKE_C_FLAGS_RELEASE=-g -O3 -DNDEBUG" "-DCMAKE_CXX_FLAGS_RELEASE=-g -O3 -DNDEBUG")
 else
     toolchain="$source_dir/switch/cmake/SwitchToolchain.cmake"
     build_dir="${build_dir:-$source_dir/build-switch}"
@@ -109,6 +111,7 @@ cmake -S "$source_dir" -B "$build_dir" -G "Unix Makefiles" \
     -DOPENMW_USE_SYSTEM_YAML_CPP=OFF \
     -DOPENMW_USE_SYSTEM_ICU=OFF \
     -DUSE_LUAJIT=OFF \
+    "${optimisation[@]}" \
     "${pgo_options[@]}"
 
 # The compile commands name files the way this shell does. Editors running on Windows get a copy with

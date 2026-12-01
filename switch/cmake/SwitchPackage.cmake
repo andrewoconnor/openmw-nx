@@ -82,7 +82,6 @@ if(NINTENDO_SWITCH2)
     list(APPEND _setting_overrides
         "camera y multiplier=0.66"
         "shader=true"
-        "refraction=true"
     )
 endif()
 file(READ "${OpenMW_SOURCE_DIR}/files/settings-default.cfg" _settings)

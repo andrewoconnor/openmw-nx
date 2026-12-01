@@ -40,9 +40,14 @@ The result is in `build-switch2/sdcard`. This build differs from the Switch 1 bu
   below. A 60 Hz TV stays at 60. In Vivec on the console's own screen, with the water shader and
   refraction, the game ran at 75 to 95 frames per second (median frame 12.2 ms), limited by the main
   thread.
-- Default settings that differ from the Switch 1 build: the water shader and refraction are on, and
-  `camera y multiplier` is 0.66. The vertical field of view is 60 degrees and the horizontal one 91, so
+- Default settings that differ from the Switch 1 build: the water shader is on, with reflections and
+  without refraction, and `camera y multiplier` is 0.66. The vertical field of view is 60 degrees and the horizontal one 91, so
   0.66 makes the camera cross the screen at the same speed in both directions.
+- Everything built here is compiled with `-O3` in place of devkitPro's `-O2`. It made the main and draw
+  threads 8 to 14 % faster in a benchmark.
+- Refraction costs about 3.7 ms a frame at 1920x1080 on the console's own screen, where the GPU runs at
+  561 MHz. In a benchmark at a Vivec waterfront (view distance 7168, distant terrain, reflections of
+  buildings) the game ran at 62 frames per second with it and 76 without.
 - Linking ran out of memory in a 4 GB container and worked in a 12 GB one.
 
 ## Working on the code in CLion
