@@ -2,13 +2,16 @@
 
 #include <errno.h>
 #include <pthread.h>
+#include <stdatomic.h>
 #include <stddef.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
 #include <EGL/egl.h>
 
+#include <nxcompat.h>
 #include <nxglthread.h>
 #include <switch.h>
 
@@ -94,7 +97,50 @@ int fchown(int fd, uid_t owner, gid_t group)
 
 int __real_pthread_create(pthread_t* thread, const pthread_attr_t* attr, void* (*start)(void*), void* arg);
 
-int __wrap_pthread_create(pthread_t* thread, const pthread_attr_t* attr, void* (*start)(void*), void* arg)
+static u64 sReservedCores;
+static atomic_uint sNextCore;
+
+typedef struct
+{
+    void* (*start)(void*);
+    void* arg;
+} ThreadStart;
+
+void nxcompatReserveCores(u64 cores)
+{
+    sReservedCores = cores;
+}
+
+u64 nxcompatGetReservedCores(void)
+{
+    return sReservedCores;
+}
+
+static void moveOffReservedCores(void)
+{
+    u64 process = 0;
+    if (sReservedCores == 0 || R_FAILED(svcGetInfo(&process, InfoType_CoreMask, CUR_PROCESS_HANDLE, 0)))
+        return;
+    const u64 allowed = process & ~sReservedCores;
+    const unsigned count = (unsigned)__builtin_popcountll(allowed);
+    if (count == 0)
+        return;
+    unsigned pick = atomic_fetch_add(&sNextCore, 1) % count;
+    u64 rest = allowed;
+    while (pick-- > 0)
+        rest &= rest - 1;
+    svcSetThreadCoreMask(CUR_THREAD_HANDLE, __builtin_ctzll(rest), allowed);
+}
+
+static void* startThread(void* argument)
+{
+    const ThreadStart start = *(ThreadStart*)argument;
+    free(argument);
+    moveOffReservedCores();
+    return start.start(start.arg);
+}
+
+static int createThread(pthread_t* thread, const pthread_attr_t* attr, void* (*start)(void*), void* arg)
 {
     pthread_attr_t adjusted;
     void* stackAddress = NULL;
@@ -118,6 +164,20 @@ int __wrap_pthread_create(pthread_t* thread, const pthread_attr_t* attr, void* (
     if (attr == NULL)
         pthread_attr_destroy(&adjusted);
 
+    return result;
+}
+
+int __wrap_pthread_create(pthread_t* thread, const pthread_attr_t* attr, void* (*start)(void*), void* arg)
+{
+    ThreadStart* const wrapped = sReservedCores != 0 ? malloc(sizeof(ThreadStart)) : NULL;
+    if (wrapped == NULL)
+        return createThread(thread, attr, start, arg);
+
+    wrapped->start = start;
+    wrapped->arg = arg;
+    const int result = createThread(thread, attr, startThread, wrapped);
+    if (result != 0)
+        free(wrapped);
     return result;
 }
 

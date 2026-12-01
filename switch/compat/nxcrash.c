@@ -11,10 +11,6 @@
 extern char __start__[];
 extern char __rodata_start[];
 
-__attribute__((aligned(16))) u8 __nx_exception_stack[0x10000];
-u64 __nx_exception_stack_size = sizeof(__nx_exception_stack);
-u32 __nx_exception_ignoredebug = 1;
-
 static char sLogPath[FS_MAX_PATH] = "sdmc:/switch/openmw/config/crash.log";
 
 void __real_abort(void) __attribute__((noreturn));
@@ -78,32 +74,6 @@ static void writeThread(int fd)
     u64 id = 0;
     svcGetThreadId(&id, CUR_THREAD_HANDLE);
     writeFormat(fd, "thread %lu\n", id);
-}
-
-void __libnx_exception_handler(ThreadExceptionDump* context)
-{
-    const int fd = openLog();
-    if (fd >= 0)
-    {
-        writeFormat(fd, "OpenMW crashed: exception 0x%x, esr 0x%x, far 0x%lx\n", context->error_desc, context->esr,
-            context->far.x);
-        writeThread(fd);
-        describe(fd, "pc", context->pc.x);
-        describe(fd, "lr", context->lr.x);
-        describe(fd, "sp", context->sp.x);
-        describe(fd, "fp", context->fp.x);
-        for (int i = 0; i < 29; ++i)
-        {
-            char name[8];
-            snprintf(name, sizeof(name), "x%d", i);
-            describe(fd, name, context->cpu_gprs[i].x);
-        }
-        scanStack(fd, context->sp.x);
-        fsync(fd);
-        close(fd);
-    }
-    svcExitProcess();
-    __builtin_unreachable();
 }
 
 void __wrap_abort(void)

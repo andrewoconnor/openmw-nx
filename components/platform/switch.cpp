@@ -12,6 +12,7 @@
 
 #include <unistd.h>
 
+#include <nxcompat.h>
 #include <nxcrash.h>
 #include <nxfsguard.h>
 #include <nxfspolicy.h>
@@ -159,7 +160,16 @@ namespace Platform::Switch
 
         loadEnvironmentFile(getApplicationDirectory() / "environment.txt");
         if (const char* test = std::getenv("OPENMW_SWITCH_TEST_CRASH"); test != nullptr && *test == '1')
-            *static_cast<volatile int*>(nullptr) = 0;
+            std::abort();
+
+        if (const char* reserve = std::getenv("OPENMW_SWITCH_RESERVE_MAIN_CORE");
+            reserve == nullptr || std::string_view(reserve) != "0")
+        {
+            s32 preferredCore = -1;
+            u64 coreMask = 0;
+            if (R_SUCCEEDED(svcGetThreadCoreMask(&preferredCore, &coreMask, CUR_THREAD_HANDLE)))
+                nxcompatReserveCores(coreMask);
+        }
 
         setenv("MESA_SHADER_CACHE_DIR", ("sdmc:" + (getApplicationDirectory() / "cache").string()).c_str(), 0);
 #ifdef __SWITCH2__
@@ -241,6 +251,7 @@ namespace Platform::Switch
                              << processCores << std::dec << "), sysconf reports "
                              << sysconf(_SC_NPROCESSORS_ONLN);
         logCurrentThreadCores("main");
+        Log(Debug::Info) << "Cores kept for the main thread: 0x" << std::hex << nxcompatGetReservedCores();
 
         Log(Debug::Info) << "OpenGL calls run on "
                          << (sOpenGLThread ? "a thread of Mesa's" : "the thread that makes them");

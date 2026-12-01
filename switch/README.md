@@ -140,8 +140,12 @@ OpenMW, OpenSceneGraph or Mesa reads from the environment can be set there.
     OPENMW_OSG_STATS_FILE=/switch/openmw/osg_stats.txt
     OPENMW_OSG_STATS_LIST=event;frame_rate;update;engine;rendering
 
-    # Crash on purpose at startup, to check that config/crash.log is written.
+    # Call abort() at startup, to check that config/crash.log is written.
     OPENMW_SWITCH_TEST_CRASH=1
+
+    # The main thread runs on core 0 only. Other threads are kept off it and spread over the other
+    # cores. 0 lets them run on any core again.
+    OPENMW_SWITCH_RESERVE_MAIN_CORE=0
 
     # Switch 2 only: frames per second while the screen runs at 120 Hz and at 60 Hz, and whether to
     # allow variable refresh (VRR), for nwindowSetFrameRates. 0 presents every refresh. 0,60,1 lets the
@@ -268,8 +272,8 @@ does not work on this system; they are only part of the counting build.
   `nxfsguard.c` and `nxfspolicy.c` restrict writes to OpenMW's folders, see "Where OpenMW writes". The
   linker sends libnx's file system calls through `nxfsguard.c` (`--wrap` in `cmake/SwitchPackage.cmake`).
   `tests/nxfspolicy_test.c` tests the rules on a PC. `nxcrash.c` writes `config/crash.log` when the
-  program crashes or calls `abort()`: the registers and the code addresses on the stack, as offsets into
-  `openmw.elf`.
+  program calls `abort()`: the caller and the code addresses on the stack, as offsets into `openmw.elf`.
+  Crashes from exceptions leave no log under kaiHEN: they never reach the program's exception handler.
 - `CMakeLists.txt`: builds the above, plus Boost.ProgramOptions and ICU, which devkitPro does not package.
 - `sdcard/`: configuration files shipped on the SD card.
 - Changes to OpenMW itself are guarded by `__SWITCH__`.
