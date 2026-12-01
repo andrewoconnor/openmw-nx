@@ -10,6 +10,8 @@
 #include <string_view>
 #include <system_error>
 
+#include <unistd.h>
+
 #include <nxcrash.h>
 #include <nxfsguard.h>
 #include <nxfspolicy.h>
@@ -74,6 +76,18 @@ namespace Platform::Switch
         s32 sMainThreadPriority = 0x2C;
 
         bool sOpenGLThread = false;
+
+        void logCurrentThreadCores(std::string_view name)
+        {
+            s32 priority = -1;
+            svcGetThreadPriority(&priority, CUR_THREAD_HANDLE);
+            s32 preferredCore = -1;
+            u64 coreMask = 0;
+            svcGetThreadCoreMask(&preferredCore, &coreMask, CUR_THREAD_HANDLE);
+            Log(Debug::Info) << "Thread " << name << ": priority 0x" << std::hex << priority << ", cores 0x"
+                             << coreMask << std::dec << ", preferred core " << preferredCore << ", running on core "
+                             << svcGetCurrentProcessorNumber();
+        }
 
         std::filesystem::path getExecutionCountsPath()
         {
@@ -213,11 +227,21 @@ namespace Platform::Switch
             Log(Debug::Warning) << "Failed to set thread priority " << value << ": 0x" << std::hex << result;
 
         if (!name.empty())
+        {
             Profiler::addCurrentThread(name);
+            logCurrentThreadCores(name);
+        }
     }
 
     void logSystemInfo()
     {
+        u64 processCores = 0;
+        if (R_SUCCEEDED(svcGetInfo(&processCores, InfoType_CoreMask, CUR_PROCESS_HANDLE, 0)))
+            Log(Debug::Info) << "CPU cores: " << __builtin_popcountll(processCores) << " (mask 0x" << std::hex
+                             << processCores << std::dec << "), sysconf reports "
+                             << sysconf(_SC_NPROCESSORS_ONLN);
+        logCurrentThreadCores("main");
+
         Log(Debug::Info) << "OpenGL calls run on "
                          << (sOpenGLThread ? "a thread of Mesa's" : "the thread that makes them");
 
