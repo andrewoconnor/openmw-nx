@@ -11,7 +11,8 @@ target_link_options(openmw PRIVATE
     "-Wl,--wrap=rename"
 )
 
-target_sources(openmw PRIVATE $<TARGET_OBJECTS:nxfsguard>)
+target_sources(openmw PRIVATE $<TARGET_OBJECTS:nxfsguard> $<TARGET_OBJECTS:nxcrash>)
+target_link_options(openmw PRIVATE "-Wl,--wrap=abort")
 foreach(_function
         fsFsCreateFile fsFsDeleteFile fsFsCreateDirectory fsFsDeleteDirectory fsFsDeleteDirectoryRecursively
         fsFsCleanDirectoryRecursively fsFsRenameFile fsFsRenameDirectory fsFsOpenFile

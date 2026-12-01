@@ -41,6 +41,10 @@ add_library(nxfsguard OBJECT compat/nxfsguard.c compat/nxfspolicy.c)
 target_include_directories(nxfsguard SYSTEM PUBLIC compat/include)
 set_target_properties(nxfsguard PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
 
+add_library(nxcrash OBJECT compat/nxcrash.c)
+target_include_directories(nxcrash SYSTEM PUBLIC compat/include)
+set_target_properties(nxcrash PROPERTIES C_STANDARD 11 C_EXTENSIONS ON)
+
 # -----------------------------------------------------------------------------------------------------------
 # Desktop OpenGL entry points. See glshim/nxgl.c.
 

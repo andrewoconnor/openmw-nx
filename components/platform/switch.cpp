@@ -10,6 +10,7 @@
 #include <string_view>
 #include <system_error>
 
+#include <nxcrash.h>
 #include <nxfsguard.h>
 #include <nxfspolicy.h>
 #include <nxglthread.h>
@@ -122,6 +123,7 @@ namespace Platform::Switch
             throw std::runtime_error("OpenMW has to be installed in a folder directly inside /switch, such as "
                                      "/switch/openmw. It is in "
                 + getApplicationDirectory().string());
+        nxcrashSetLogPath(("sdmc:" + (getApplicationDirectory() / "config" / "crash.log").string()).c_str());
         nxfsguardSetDenyCallback([](const char* operation, const char* path) {
             Log(Debug::Error) << "Blocked a write outside OpenMW's folders: " << operation << " " << path;
         });

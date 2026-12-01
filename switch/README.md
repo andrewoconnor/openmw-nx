@@ -264,7 +264,9 @@ does not work on this system; they are only part of the counting build.
   (does not replace an existing file) and SDL's thread priorities (audio thread left at the lowest).
   `nxfsguard.c` and `nxfspolicy.c` restrict writes to OpenMW's folders, see "Where OpenMW writes". The
   linker sends libnx's file system calls through `nxfsguard.c` (`--wrap` in `cmake/SwitchPackage.cmake`).
-  `tests/nxfspolicy_test.c` tests the rules on a PC.
+  `tests/nxfspolicy_test.c` tests the rules on a PC. `nxcrash.c` writes `config/crash.log` when the
+  program crashes or calls `abort()`: the registers and the code addresses on the stack, as offsets into
+  `openmw.elf`.
 - `CMakeLists.txt`: builds the above, plus Boost.ProgramOptions and ICU, which devkitPro does not package.
 - `sdcard/`: configuration files shipped on the SD card.
 - Changes to OpenMW itself are guarded by `__SWITCH__`.
