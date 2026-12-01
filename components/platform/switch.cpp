@@ -3,6 +3,7 @@
 #if defined(__SWITCH__)
 
 #include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <stdexcept>
@@ -77,6 +78,34 @@ namespace Platform::Switch
         {
             return getApplicationDirectory() / "pgo-profile.gcfn";
         }
+
+#ifdef __SWITCH2__
+        void applyFrameRates()
+        {
+            const char* const value = std::getenv("OPENMW_SWITCH_FRAME_RATES");
+            if (value == nullptr || *value == '\0')
+                return;
+
+            unsigned at120Hz = 0;
+            unsigned at60Hz = 0;
+            unsigned vrr = 0;
+            char end = '\0';
+            if (std::sscanf(value, "%u,%u,%u%c", &at120Hz, &at60Hz, &vrr, &end) != 3 || at120Hz > 120
+                || at60Hz > 60 || vrr > 1)
+            {
+                Log(Debug::Warning) << "Ignoring OPENMW_SWITCH_FRAME_RATES=" << value
+                                    << ": expected <fps at 120 Hz>,<fps at 60 Hz>,<VRR 0 or 1>, such as 0,60,1";
+                return;
+            }
+
+            if (const Result result = nwindowSetFrameRates(nwindowGetDefault(), at120Hz, at60Hz, vrr != 0);
+                R_FAILED(result))
+                Log(Debug::Warning) << "Failed to set the frame rates: 0x" << std::hex << result;
+            else
+                Log(Debug::Info) << "Frame rates: " << at120Hz << " fps at 120 Hz, " << at60Hz
+                                 << " fps at 60 Hz (0 is every refresh), VRR " << (vrr != 0 ? "allowed" : "declined");
+        }
+#endif
     }
 
     const std::filesystem::path& getApplicationDirectory()
@@ -113,6 +142,9 @@ namespace Platform::Switch
         loadEnvironmentFile(getApplicationDirectory() / "environment.txt");
 
         setenv("MESA_SHADER_CACHE_DIR", ("sdmc:" + (getApplicationDirectory() / "cache").string()).c_str(), 0);
+#ifdef __SWITCH2__
+        applyFrameRates();
+#endif
 
         Profiler::start();
         Profiler::addCurrentThread("main");
@@ -178,6 +210,13 @@ namespace Platform::Switch
     {
         Log(Debug::Info) << "OpenGL calls run on "
                          << (sOpenGLThread ? "a thread of Mesa's" : "the thread that makes them");
+
+#ifdef __SWITCH2__
+        u16 numerator = 0;
+        u16 denominator = 0;
+        if (R_SUCCEEDED(nwindowGetPresentInterval(nwindowGetDefault(), &numerator, &denominator)))
+            Log(Debug::Info) << "Present interval: " << numerator << "/" << denominator << " s";
+#endif
 
         if (nxpgoWriteProfile != nullptr)
             Log(Debug::Info) << "This build counts what it executes for profile-guided optimisation, which "

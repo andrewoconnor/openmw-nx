@@ -125,9 +125,17 @@ OpenMW, OpenSceneGraph or Mesa reads from the environment can be set there.
     # Show the frame rate. 2 adds the profiler bars, as pressing F3 twice does on a PC.
     OPENMW_SWITCH_SHOW_STATS=1
 
-    # Record per-frame timings, to be analysed on a PC with scripts/osg_stats.py.
+    # Record per-frame timings, to be analysed on a PC with scripts/osg_stats.py. On Switch 2, leave out
+    # "gpu" (part of "times"): waiting for the GPU timers stalls the thread that draws through Zink and
+    # makes the frames uneven.
     OPENMW_OSG_STATS_FILE=/switch/openmw/osg_stats.txt
-    OPENMW_OSG_STATS_LIST=times
+    OPENMW_OSG_STATS_LIST=event;frame_rate;update;engine;rendering
+
+    # Switch 2 only: frames per second while the screen runs at 120 Hz and at 60 Hz, and whether to
+    # allow variable refresh (VRR), for nwindowSetFrameRates. 0 presents every refresh. 0,60,1 lets the
+    # handheld screen run at up to 120 Hz with VRR and keeps a 60 Hz TV at 60. Without this line the
+    # game presents once every 1/60 s.
+    OPENMW_SWITCH_FRAME_RATES=0,60,1
 
     # Sample what the main, drawing and worker threads are doing, to be read on a PC with
     # switch/profile.py and the openmw.elf of the same build.
