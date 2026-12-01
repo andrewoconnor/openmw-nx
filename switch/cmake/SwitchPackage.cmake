@@ -77,6 +77,13 @@ set(_setting_overrides
     # screen. The frame time follows the number of objects in view, see README.md.
     "viewing distance=5081"
 )
+if(NINTENDO_SWITCH2)
+    list(APPEND _setting_overrides
+        "camera y multiplier=0.66"
+        "shader=true"
+        "refraction=true"
+    )
+endif()
 file(READ "${OpenMW_SOURCE_DIR}/files/settings-default.cfg" _settings)
 foreach(_override IN LISTS _setting_overrides)
     string(REGEX MATCH "^([^=]+)=(.*)$" _match "${_override}")

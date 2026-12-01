@@ -34,6 +34,13 @@ The result is in `build-switch2/sdcard`. This build differs from the Switch 1 bu
 - `glthread/` is not built. It only works with devkitPro's Mesa 20.1.
 - libounce already uses mimalloc as the C library's allocator, so `malloc/` is not built.
 - The game is drawn at 1920x1080 on the console's own screen and in the dock.
+- The handheld screen runs at up to 120 Hz with variable refresh (VRR), see `OPENMW_SWITCH_FRAME_RATES`
+  below. A 60 Hz TV stays at 60. In Vivec on the console's own screen, with the water shader and
+  refraction, the game ran at 75 to 95 frames per second (median frame 12.2 ms), limited by the main
+  thread.
+- Default settings that differ from the Switch 1 build: the water shader and refraction are on, and
+  `camera y multiplier` is 0.66. The vertical field of view is 60 degrees and the horizontal one 91, so
+  0.66 makes the camera cross the screen at the same speed in both directions.
 - Linking ran out of memory in a 4 GB container and worked in a 12 GB one.
 
 ## Working on the code in CLion
@@ -133,8 +140,8 @@ OpenMW, OpenSceneGraph or Mesa reads from the environment can be set there.
 
     # Switch 2 only: frames per second while the screen runs at 120 Hz and at 60 Hz, and whether to
     # allow variable refresh (VRR), for nwindowSetFrameRates. 0 presents every refresh. 0,60,1 lets the
-    # handheld screen run at up to 120 Hz with VRR and keeps a 60 Hz TV at 60. Without this line the
-    # game presents once every 1/60 s.
+    # handheld screen run at up to 120 Hz with VRR and keeps a 60 Hz TV at 60, and is the default. An
+    # empty value presents once every 1/60 s.
     OPENMW_SWITCH_FRAME_RATES=0,60,1
 
     # Sample what the main, drawing and worker threads are doing, to be read on a PC with

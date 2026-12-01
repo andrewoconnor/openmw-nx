@@ -82,8 +82,10 @@ namespace Platform::Switch
 #ifdef __SWITCH2__
         void applyFrameRates()
         {
-            const char* const value = std::getenv("OPENMW_SWITCH_FRAME_RATES");
-            if (value == nullptr || *value == '\0')
+            const char* value = std::getenv("OPENMW_SWITCH_FRAME_RATES");
+            if (value == nullptr)
+                value = "0,60,1";
+            if (*value == '\0')
                 return;
 
             unsigned at120Hz = 0;
