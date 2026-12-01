@@ -2,7 +2,6 @@
 
 #include <errno.h>
 #include <pthread.h>
-#include <stdatomic.h>
 #include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -97,40 +96,11 @@ int fchown(int fd, uid_t owner, gid_t group)
 
 int __real_pthread_create(pthread_t* thread, const pthread_attr_t* attr, void* (*start)(void*), void* arg);
 
-static u64 sReservedCores;
-static atomic_uint sNextCore;
-
 typedef struct
 {
     void* (*start)(void*);
     void* arg;
 } ThreadStart;
-
-void nxcompatReserveCores(u64 cores)
-{
-    sReservedCores = cores;
-}
-
-u64 nxcompatGetReservedCores(void)
-{
-    return sReservedCores;
-}
-
-static void moveOffReservedCores(void)
-{
-    u64 process = 0;
-    if (sReservedCores == 0 || R_FAILED(svcGetInfo(&process, InfoType_CoreMask, CUR_PROCESS_HANDLE, 0)))
-        return;
-    const u64 allowed = process & ~sReservedCores;
-    const unsigned count = (unsigned)__builtin_popcountll(allowed);
-    if (count == 0)
-        return;
-    unsigned pick = atomic_fetch_add(&sNextCore, 1) % count;
-    u64 rest = allowed;
-    while (pick-- > 0)
-        rest &= rest - 1;
-    svcSetThreadCoreMask(CUR_THREAD_HANDLE, __builtin_ctzll(rest), allowed);
-}
 
 __attribute__((weak)) void nxcompatThreadStarted(void) {}
 
@@ -138,7 +108,6 @@ static void* startThread(void* argument)
 {
     const ThreadStart start = *(ThreadStart*)argument;
     free(argument);
-    moveOffReservedCores();
     nxcompatThreadStarted();
     return start.start(start.arg);
 }

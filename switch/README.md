@@ -31,9 +31,9 @@ The result is in `build-switch2/sdcard`. This build differs from the Switch 1 bu
 
 - OpenGL comes from OunceVK: Zink on Mesa's NVK Vulkan driver. OunceVK exports the desktop OpenGL entry
   points itself, so `glshim/` is not built.
-- `glthread/` is not built. It only works with devkitPro's Mesa 20.1. Mesa's own glthread runs instead
-  when `mesa_glthread=true`, the default. OunceVK's EGL driver needs a patch for that, which
-  [openmw-nx2](https://github.com/andrewoconnor/openmw-nx2) applies (`patches/ouncevk/`).
+- `glthread/` is not built. It only works with devkitPro's Mesa 20.1, and OunceVK's EGL driver does not
+  start Mesa's own glthread. With a patch that starts it (branch `ouncevk-glthread` of
+  [openmw-nx2](https://github.com/andrewoconnor/openmw-nx2)), the game ran 3 frames per second slower.
 - libounce already uses mimalloc as the C library's allocator, so `malloc/` is not built.
 - The game is drawn at 1920x1080 on the console's own screen and in the dock.
 - The handheld screen runs at up to 120 Hz with variable refresh (VRR), see `OPENMW_SWITCH_FRAME_RATES`
@@ -79,9 +79,11 @@ it, each with a warning.
 
 1. Copy the contents of `build-switch/sdcard` to the root of the SD card. This creates `switch/openmw`.
    Nothing in it is user data, so the same step updates an existing installation.
-2. Copy the contents of Morrowind's `Data Files` folder to `switch/openmw/data` on the card.
-3. Copy `Morrowind.ini` from the Morrowind installation folder to `switch/openmw`.
-4. Start the homebrew menu **by holding R while launching a game**, then start OpenMW. Opening the homebrew
+2. Copy your Morrowind folder, the one with `Morrowind.ini` and `Data Files` in it, into `switch/openmw`
+   on the card, for example as `switch/openmw/Morrowind`. OpenMW finds the folder by its `Data Files`.
+   The Switch 1 layout also works: the contents of `Data Files` in `switch/openmw/data`, and
+   `Morrowind.ini` in `switch/openmw`.
+3. Start the homebrew menu **by holding R while launching a game**, then start OpenMW. Opening the homebrew
    menu from the album does not give OpenMW enough memory.
 
 On first start OpenMW writes `switch/openmw/config/openmw.cfg`: it lists Morrowind and whichever of
@@ -155,10 +157,6 @@ OpenMW, OpenSceneGraph or Mesa reads from the environment can be set there.
 
     # Call abort() at startup, to check that config/crash.log is written.
     OPENMW_SWITCH_TEST_CRASH=1
-
-    # The main thread runs on core 0 only. Other threads are kept off it and spread over the other
-    # cores. 0 lets them run on any core again.
-    OPENMW_SWITCH_RESERVE_MAIN_CORE=0
 
     # Switch 2 only: frames per second while the screen runs at 120 Hz and at 60 Hz, and whether to
     # allow variable refresh (VRR), for nwindowSetFrameRates. 0 presents every refresh. 0,60,1 lets the

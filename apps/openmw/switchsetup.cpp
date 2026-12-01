@@ -15,6 +15,22 @@
 
 namespace OMW
 {
+    namespace
+    {
+        std::filesystem::path findGameFolder(const std::filesystem::path& root)
+        {
+            std::error_code ec;
+            for (const auto& entry : std::filesystem::directory_iterator(root, ec))
+            {
+                if (!entry.is_directory(ec))
+                    continue;
+                if (std::filesystem::exists(entry.path() / "Data Files" / "Morrowind.esm", ec))
+                    return entry.path();
+            }
+            return {};
+        }
+    }
+
     void prepareSwitchConfiguration()
     {
         const std::filesystem::path& root = Platform::Switch::getApplicationDirectory();
@@ -28,14 +44,22 @@ namespace OMW
         if (cfg.contains("content"))
             return;
 
-        const std::filesystem::path dataDir = root / "data";
+        std::filesystem::path dataDir = root / "data";
+        std::filesystem::path gameFolder;
         if (!std::filesystem::exists(dataDir / "Morrowind.esm"))
-            throw std::runtime_error("Morrowind.esm was not found.\n\nCopy the contents of the \"Data Files\" "
-                                     "folder of your Morrowind installation to sdmc:"
-                + dataDir.string() + " and start OpenMW again.");
+        {
+            gameFolder = findGameFolder(root);
+            if (gameFolder.empty())
+                throw std::runtime_error("Morrowind.esm was not found.\n\nCopy your Morrowind folder, the one with "
+                                         "Morrowind.ini and \"Data Files\" in it, to sdmc:"
+                    + root.string() + " and start OpenMW again.");
+            dataDir = gameFolder / "Data Files";
+            cfg["data"].push_back("\"" + dataDir.string() + "\"");
+        }
 
         std::filesystem::path iniFile;
-        for (const std::filesystem::path& candidate : { root / "Morrowind.ini", dataDir / "Morrowind.ini" })
+        for (const std::filesystem::path& candidate :
+            { root / "Morrowind.ini", dataDir / "Morrowind.ini", gameFolder / "Morrowind.ini" })
         {
             if (std::filesystem::exists(candidate))
             {
@@ -45,8 +69,8 @@ namespace OMW
         }
         if (iniFile.empty())
             throw std::runtime_error("Morrowind.ini was not found.\n\nCopy Morrowind.ini from your Morrowind "
-                                     "installation folder to sdmc:"
-                + root.string() + " and start OpenMW again. It is only needed once.");
+                                     "folder to sdmc:"
+                + root.string() + " and start OpenMW again.");
 
         Log(Debug::Info) << "First start: writing " << configFile << " from " << iniFile;
 

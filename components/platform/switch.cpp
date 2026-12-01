@@ -167,15 +167,6 @@ namespace Platform::Switch
         if (const char* test = std::getenv("OPENMW_SWITCH_TEST_CRASH"); test != nullptr && *test == '1')
             std::abort();
 
-        if (const char* reserve = std::getenv("OPENMW_SWITCH_RESERVE_MAIN_CORE");
-            reserve == nullptr || std::string_view(reserve) != "0")
-        {
-            s32 preferredCore = -1;
-            u64 coreMask = 0;
-            if (R_SUCCEEDED(svcGetThreadCoreMask(&preferredCore, &coreMask, CUR_THREAD_HANDLE)))
-                nxcompatReserveCores(coreMask);
-        }
-
         setenv("MESA_SHADER_CACHE_DIR", ("sdmc:" + (getApplicationDirectory() / "cache").string()).c_str(), 0);
 #ifdef __SWITCH2__
         applyFrameRates();
@@ -212,10 +203,8 @@ namespace Platform::Switch
 
         // Half the time of the thread that draws goes into Mesa. With this, Mesa does its part on a
         // thread of its own, as it does on other systems when this variable is set.
+#ifndef __SWITCH2__
         setenv("mesa_glthread", "true", 0);
-#ifdef __SWITCH2__
-        sOpenGLThread = std::string_view(std::getenv("mesa_glthread")) == "true";
-#else
         if (std::string_view(std::getenv("mesa_glthread")) == "true")
         {
             nxglthreadSetThreadStartCallback([] { setCurrentThreadPriority(ThreadPriority::Main, "gl"); });
@@ -271,7 +260,6 @@ namespace Platform::Switch
                              << processCores << std::dec << "), sysconf reports "
                              << sysconf(_SC_NPROCESSORS_ONLN);
         logCurrentThreadCores("main");
-        Log(Debug::Info) << "Cores kept for the main thread: 0x" << std::hex << nxcompatGetReservedCores();
 
         Log(Debug::Info) << "OpenGL calls run on "
                          << (sOpenGLThread ? "a thread of Mesa's" : "the thread that makes them");
