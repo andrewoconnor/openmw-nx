@@ -140,6 +140,14 @@ OpenMW, OpenSceneGraph or Mesa reads from the environment can be set there.
     OPENMW_OSG_STATS_FILE=/switch/openmw/osg_stats.txt
     OPENMW_OSG_STATS_LIST=event;frame_rate;update;engine;rendering
 
+    # Profile every thread, including Mesa's and OpenSceneGraph's, not only the named ones. They appear
+    # as ~0, ~1, ... in the profile.
+    OPENMW_SWITCH_PROFILE_THREADS=all
+
+    # Draw at this size in place of the screen's, such as 1280x720. The system scales the picture to
+    # the screen.
+    OPENMW_SWITCH_RESOLUTION=1280x720
+
     # Call abort() at startup, to check that config/crash.log is written.
     OPENMW_SWITCH_TEST_CRASH=1
 

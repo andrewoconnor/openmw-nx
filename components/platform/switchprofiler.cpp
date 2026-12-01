@@ -24,7 +24,7 @@ namespace Platform::Switch::Profiler
 {
     namespace
     {
-        constexpr std::size_t sMaxThreads = 16;
+        constexpr std::size_t sMaxThreads = 64;
         constexpr std::size_t sNameSize = 16;
         constexpr std::size_t sMaxDepth = 32;
         constexpr std::size_t sCapacity = 16 * 1024 * 1024; // in 32-bit words, 64 MiB
@@ -103,12 +103,15 @@ namespace Platform::Switch::Profiler
             svcGetThreadPriority(&priority, CUR_THREAD_HANDLE);
             sOwnPriority = priority;
 
+            const Handle own = threadGetCurHandle();
             while (!sStop)
             {
                 const std::size_t count = sTargetCount.load(std::memory_order_acquire);
                 for (std::size_t i = 0; i < count; ++i)
                 {
                     const Handle handle = sTargets[i].mHandle;
+                    if (handle == own)
+                        continue;
                     // Fails for a thread that has ended.
                     if (R_FAILED(svcSetThreadActivity(handle, ThreadActivity_Paused)))
                         continue;
@@ -168,7 +171,13 @@ namespace Platform::Switch::Profiler
             return;
         for (std::size_t i = 0; i < count; ++i)
             if (sTargets[i].mHandle == handle)
+            {
+                if (sTargets[i].mName[0] != '~')
+                    return;
+                std::memset(sTargets[i].mName, 0, sNameSize);
+                name.copy(sTargets[i].mName, sNameSize - 1);
                 return;
+            }
 
         Target& target = sTargets[count];
         target.mHandle = handle;

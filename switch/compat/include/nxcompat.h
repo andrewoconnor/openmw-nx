@@ -11,6 +11,8 @@ void nxcompatReserveCores(u64 cores);
 
 u64 nxcompatGetReservedCores(void);
 
+void nxcompatThreadStarted(void);
+
 #ifdef __cplusplus
 }
 #endif

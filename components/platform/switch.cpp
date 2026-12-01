@@ -3,6 +3,7 @@
 #if defined(__SWITCH__)
 
 #include <algorithm>
+#include <atomic>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -77,6 +78,10 @@ namespace Platform::Switch
         s32 sMainThreadPriority = 0x2C;
 
         bool sOpenGLThread = false;
+
+        std::atomic<bool> sProfileAllThreads{ false };
+
+        std::pair<int, int> sResolutionOverride{ 0, 0 };
 
         void logCurrentThreadCores(std::string_view name)
         {
@@ -178,6 +183,19 @@ namespace Platform::Switch
 
         Profiler::start();
         Profiler::addCurrentThread("main");
+        if (const char* threads = std::getenv("OPENMW_SWITCH_PROFILE_THREADS");
+            threads != nullptr && std::string_view(threads) == "all")
+            sProfileAllThreads = true;
+
+        if (const char* resolution = std::getenv("OPENMW_SWITCH_RESOLUTION"))
+        {
+            int width = 0;
+            int height = 0;
+            char end = '\0';
+            if (std::sscanf(resolution, "%dx%d%c", &width, &height, &end) == 2 && width >= 320 && height >= 180
+                && width <= 3840 && height <= 2160)
+                sResolutionOverride = { width, height };
+        }
 
         if (nxpgoWriteProfile != nullptr)
             std::atexit([] { nxpgoWriteProfile(getExecutionCountsPath().c_str()); });
@@ -208,6 +226,8 @@ namespace Platform::Switch
 
     std::pair<int, int> getDisplaySize()
     {
+        if (sResolutionOverride.first != 0)
+            return sResolutionOverride;
 #ifdef __SWITCH2__
         return { 1920, 1080 };
 #else
@@ -285,6 +305,16 @@ namespace Platform::Switch
                          << megahertz(PcvModuleId_GPU) << " MHz, memory " << megahertz(PcvModuleId_EMC) << " MHz";
         clkrstExit();
     }
+}
+
+extern "C" void nxcompatThreadStarted(void)
+{
+    static std::atomic<unsigned> next{ 0 };
+    if (!Platform::Switch::sProfileAllThreads)
+        return;
+    char name[16];
+    std::snprintf(name, sizeof(name), "~%u", next++);
+    Platform::Switch::Profiler::addCurrentThread(name);
 }
 
 #endif

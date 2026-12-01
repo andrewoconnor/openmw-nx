@@ -489,15 +489,16 @@ namespace Debug
         catch (const std::exception& e)
         {
 #if defined(__SWITCH__)
+            Log(Debug::Error) << "Fatal error: " << e.what();
             Platform::Switch::showFatalError(std::string(appName) + ": Fatal error", e.what());
 #else
 #if (defined(__APPLE__) || defined(__linux) || defined(__unix) || defined(__posix))
             if (!isatty(fileno(stdin)))
 #endif
                 SDL_ShowSimpleMessageBox(0, (std::string(appName) + ": Fatal error").c_str(), e.what(), nullptr);
-#endif
 
             Log(Debug::Error) << "Fatal error: " << e.what();
+#endif
 
             ret = 1;
         }

@@ -132,11 +132,14 @@ static void moveOffReservedCores(void)
     svcSetThreadCoreMask(CUR_THREAD_HANDLE, __builtin_ctzll(rest), allowed);
 }
 
+__attribute__((weak)) void nxcompatThreadStarted(void) {}
+
 static void* startThread(void* argument)
 {
     const ThreadStart start = *(ThreadStart*)argument;
     free(argument);
     moveOffReservedCores();
+    nxcompatThreadStarted();
     return start.start(start.arg);
 }
 
@@ -169,7 +172,7 @@ static int createThread(pthread_t* thread, const pthread_attr_t* attr, void* (*s
 
 int __wrap_pthread_create(pthread_t* thread, const pthread_attr_t* attr, void* (*start)(void*), void* arg)
 {
-    ThreadStart* const wrapped = sReservedCores != 0 ? malloc(sizeof(ThreadStart)) : NULL;
+    ThreadStart* const wrapped = malloc(sizeof(ThreadStart));
     if (wrapped == NULL)
         return createThread(thread, attr, start, arg);
 
