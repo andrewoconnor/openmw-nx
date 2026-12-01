@@ -140,6 +140,9 @@ OpenMW, OpenSceneGraph or Mesa reads from the environment can be set there.
     OPENMW_OSG_STATS_FILE=/switch/openmw/osg_stats.txt
     OPENMW_OSG_STATS_LIST=event;frame_rate;update;engine;rendering
 
+    # Crash on purpose at startup, to check that config/crash.log is written.
+    OPENMW_SWITCH_TEST_CRASH=1
+
     # Switch 2 only: frames per second while the screen runs at 120 Hz and at 60 Hz, and whether to
     # allow variable refresh (VRR), for nwindowSetFrameRates. 0 presents every refresh. 0,60,1 lets the
     # handheld screen run at up to 120 Hz with VRR and keeps a 60 Hz TV at 60, and is the default. An

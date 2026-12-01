@@ -144,6 +144,8 @@ namespace Platform::Switch
         svcGetThreadPriority(&sMainThreadPriority, CUR_THREAD_HANDLE);
 
         loadEnvironmentFile(getApplicationDirectory() / "environment.txt");
+        if (const char* test = std::getenv("OPENMW_SWITCH_TEST_CRASH"); test != nullptr && *test == '1')
+            *static_cast<volatile int*>(nullptr) = 0;
 
         setenv("MESA_SHADER_CACHE_DIR", ("sdmc:" + (getApplicationDirectory() / "cache").string()).c_str(), 0);
 #ifdef __SWITCH2__

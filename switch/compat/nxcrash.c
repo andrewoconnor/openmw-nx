@@ -13,6 +13,7 @@ extern char __rodata_start[];
 
 __attribute__((aligned(16))) u8 __nx_exception_stack[0x10000];
 u64 __nx_exception_stack_size = sizeof(__nx_exception_stack);
+u32 __nx_exception_ignoredebug = 1;
 
 static char sLogPath[FS_MAX_PATH] = "sdmc:/switch/openmw/config/crash.log";
 
