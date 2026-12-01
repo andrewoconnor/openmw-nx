@@ -11,7 +11,6 @@
 #include <EGL/egl.h>
 
 #include <nxcompat.h>
-#include <nxglthread.h>
 #include <switch.h>
 
 // I just want a dynamic linker man
@@ -31,7 +30,7 @@ void* dlsym(void* handle, const char* name)
 {
     if (handle == RTLD_DEFAULT || handle == &sProgramHandle)
     {
-        void* const result = nxglthreadReplaceFunction(name, (void*)eglGetProcAddress(name));
+        void* const result = (void*)eglGetProcAddress(name);
         if (result == NULL)
             sError = "symbol not found";
         return result;

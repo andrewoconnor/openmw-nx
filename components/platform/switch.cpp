@@ -17,19 +17,11 @@
 #include <nxcrash.h>
 #include <nxfsguard.h>
 #include <nxfspolicy.h>
-#include <nxglthread.h>
-#include <nxpgo.h>
 #include <switch.h>
 
 #include <components/debug/debuglog.hpp>
 
 #include "switchprofiler.hpp"
-
-// Only a build that counts what it executes for profile-guided optimisation has this function (see
-// switch/pgo/nxpgo.c). Whether it is there is looked up when the program runs rather than decided when it
-// is compiled, so that this file is the same code in the build that takes the counts and in the build
-// that is optimised by them.
-extern "C" bool nxpgoWriteProfile(const char* path) __attribute__((weak));
 
 namespace Platform::Switch
 {
@@ -77,11 +69,7 @@ namespace Platform::Switch
 
         s32 sMainThreadPriority = 0x2C;
 
-        bool sOpenGLThread = false;
-
         std::atomic<bool> sProfileAllThreads{ false };
-
-        std::pair<int, int> sResolutionOverride{ 0, 0 };
 
         void logCurrentThreadCores(std::string_view name)
         {
@@ -95,12 +83,6 @@ namespace Platform::Switch
                              << svcGetCurrentProcessorNumber();
         }
 
-        std::filesystem::path getExecutionCountsPath()
-        {
-            return getApplicationDirectory() / "pgo-profile.gcfn";
-        }
-
-#ifdef __SWITCH2__
         void applyFrameRates()
         {
             const char* value = std::getenv("OPENMW_SWITCH_FRAME_RATES");
@@ -128,7 +110,6 @@ namespace Platform::Switch
                 Log(Debug::Info) << "Frame rates: " << at120Hz << " fps at 120 Hz, " << at60Hz
                                  << " fps at 60 Hz (0 is every refresh), VRR " << (vrr != 0 ? "allowed" : "declined");
         }
-#endif
     }
 
     const std::filesystem::path& getApplicationDirectory()
@@ -168,9 +149,7 @@ namespace Platform::Switch
             std::abort();
 
         setenv("MESA_SHADER_CACHE_DIR", ("sdmc:" + (getApplicationDirectory() / "cache").string()).c_str(), 0);
-#ifdef __SWITCH2__
         applyFrameRates();
-#endif
 
         Profiler::start();
         Profiler::addCurrentThread("main");
@@ -178,53 +157,19 @@ namespace Platform::Switch
             threads != nullptr && std::string_view(threads) == "all")
             sProfileAllThreads = true;
 
-        if (const char* resolution = std::getenv("OPENMW_SWITCH_RESOLUTION"))
-        {
-            int width = 0;
-            int height = 0;
-            char end = '\0';
-            if (std::sscanf(resolution, "%dx%d%c", &width, &height, &end) == 2 && width >= 320 && height >= 180
-                && width <= 3840 && height <= 2160)
-                sResolutionOverride = { width, height };
-        }
-
-        if (nxpgoWriteProfile != nullptr)
-            std::atexit([] { nxpgoWriteProfile(getExecutionCountsPath().c_str()); });
-
         // ICU loads its data file (icudt*.dat) from this directory.
         setenv("ICU_DATA", getApplicationDirectory().c_str(), 0);
 
         // OpenSceneGraph only draws on a separate thread when it detects more than one processor, and it
-        // does not know how to count them here. There are three cores, so ask for what it does on desktops.
+        // does not know how to count them here.
         setenv("OSG_THREADING", "DrawThreadPerContext", 0);
 
-		//a lil bit more performance
         setenv("OSG_GL_ERROR_CHECKING", "OFF", 0);
-
-        // Half the time of the thread that draws goes into Mesa. With this, Mesa does its part on a
-        // thread of its own, as it does on other systems when this variable is set.
-#ifndef __SWITCH2__
-        setenv("mesa_glthread", "true", 0);
-        if (std::string_view(std::getenv("mesa_glthread")) == "true")
-        {
-            nxglthreadSetThreadStartCallback([] { setCurrentThreadPriority(ThreadPriority::Main, "gl"); });
-            sOpenGLThread = nxglthreadSetEnabled(true);
-        }
-#endif
     }
 
     std::pair<int, int> getDisplaySize()
     {
-        if (sResolutionOverride.first != 0)
-            return sResolutionOverride;
-#ifdef __SWITCH2__
         return { 1920, 1080 };
-#else
-        // as of the last time the systems messages were read which SDL does whenever it looks for events
-        if (appletGetOperationMode() == AppletOperationMode_Handheld)
-            return { 1280, sScreenHeight };
-        return { 1920, 1080 };
-#endif
     }
 
     void showFatalError(const std::string& title, const std::string& message)
@@ -261,20 +206,10 @@ namespace Platform::Switch
                              << sysconf(_SC_NPROCESSORS_ONLN);
         logCurrentThreadCores("main");
 
-        Log(Debug::Info) << "OpenGL calls run on "
-                         << (sOpenGLThread ? "a thread of Mesa's" : "the thread that makes them");
-
-#ifdef __SWITCH2__
         u16 numerator = 0;
         u16 denominator = 0;
         if (R_SUCCEEDED(nwindowGetPresentInterval(nwindowGetDefault(), &numerator, &denominator)))
             Log(Debug::Info) << "Present interval: " << numerator << "/" << denominator << " s";
-#endif
-
-        if (nxpgoWriteProfile != nullptr)
-            Log(Debug::Info) << "This build counts what it executes for profile-guided optimisation, which "
-                                "makes it slow. The counts are written to "
-                             << getExecutionCountsPath() << " when the game is quit from its menu.";
 
         if (R_FAILED(clkrstInitialize()))
             return;

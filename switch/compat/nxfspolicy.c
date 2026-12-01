@@ -16,7 +16,7 @@ static char sRoot[NXFSPOLICY_ROOT_MAX] = "/switch/openmw";
 
 static const char* const sWritableDirectories[] = { "config", "saves", "screenshots", "cache" };
 
-static const char* const sWritableFiles[] = { "pgo-profile.gcfn", "profile.bin", "osg_stats.txt" };
+static const char* const sWritableFiles[] = { "profile.bin", "osg_stats.txt" };
 
 static const char* const sDriverProfileLog[] = { "config", "ouncevk", "profile.log" };
 

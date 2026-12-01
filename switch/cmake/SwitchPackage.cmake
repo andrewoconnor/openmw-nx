@@ -1,4 +1,4 @@
-# Final link adjustments and packaging for the Nintendo Switch build.
+# Final link adjustments and packaging for the Nintendo Switch 2 build.
 # Included from the top-level CMakeLists.txt once the openmw target exists.
 
 # nxcompat stands in front of three functions: pthread_create, to raise libnx's 128 KiB default stack
@@ -20,27 +20,6 @@ foreach(_function
     target_link_options(openmw PRIVATE "-Wl,--wrap=${_function}")
 endforeach()
 
-# The memory allocator. As objects for the same reason: nothing refers to them by any name the C library
-# does not have as well.
-if(TARGET nxmalloc)
-    target_sources(openmw PRIVATE $<TARGET_OBJECTS:nxmalloc>)
-endif()
-
-# nxglthread stands in front of the function that sets up Mesa's EGL driver, to add what it takes to run
-# OpenGL calls on a worker thread, and in front of thrd_create, whose result Mesa misreads.
-target_sources(openmw PRIVATE $<TARGET_OBJECTS:nxglthread>)
-if(OPENMW_SWITCH_GLTHREAD)
-    target_link_options(openmw PRIVATE "-Wl,--wrap=_eglInitDriver" "-Wl,--wrap=thrd_create")
-endif()
-
-# In a build that counts what it executes: the function that writes the counts out, and the compiler's
-# runtime library for the counting. As objects so that the two functions nxpgo has in place of that
-# library's are found first.
-if(TARGET nxpgo)
-    target_sources(openmw PRIVATE $<TARGET_OBJECTS:nxpgo>)
-    target_link_libraries(openmw gcov)
-endif()
-
 # The packaged libraries are static, so whatever they depend on has to be named here. pkg-config knows.
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(OPENMW_SWITCH_STATIC REQUIRED
@@ -54,36 +33,17 @@ target_link_libraries(openmw ${OPENMW_SWITCH_STATIC_STATIC_LIBRARIES})
 # Default settings that differ on the console. They are baked into defaults.bin rather than shipped as a
 # settings.cfg, so that updating the installation on the SD card never overwrites the user's own settings.
 set(_setting_overrides
-    # What the settings start out with. The size drawn at is that of the console's own screen or, in the
-    # dock, 1920x1080, whatever they say: see Platform::Switch::getDisplaySize.
-    "resolution x=1280"
-    "resolution y=720"
-    # Vertical sync on: rendering faster than the display only drains the battery.
     "vsync mode=1"
     "controller menus=true"
-    # The navigation mesh cache is an SQLite database, which is slow on an SD card.
     "enable nav mesh disk cache=false"
     "write to navmeshdb=false"
-    # The three below come out of profiling on the console, see README.md.
-    # Draws every transparent object a second time, for post-processing shaders that are off by default.
-    # It took a seventh of the time of the thread that draws.
     "transparent postpass=false"
-    # "shaders compatibility" builds a new set of light uniforms for every lit object in every frame.
-    # "shaders" keeps the lights in one buffer and reuses the per-object state from frame to frame.
     "lighting method=shaders"
-    # Tuned for LuaJIT on a desktop. With plain Lua here, three fifths of the scripting thread's time
-    # went into stepping the garbage collector. It still collects on its own as memory is allocated.
     "gc steps per frame=25"
-    # With this and the field of view left at 60, towns hold 60 frames per second on the console's own
-    # screen. The frame time follows the number of objects in view, see README.md.
-    "viewing distance=5081"
+    "distant terrain=true"
+    "shader=true"
+    "camera y multiplier=0.66"
 )
-if(NINTENDO_SWITCH2)
-    list(APPEND _setting_overrides
-        "camera y multiplier=0.66"
-        "shader=true"
-    )
-endif()
 file(READ "${OpenMW_SOURCE_DIR}/files/settings-default.cfg" _settings)
 foreach(_override IN LISTS _setting_overrides)
     string(REGEX MATCH "^([^=]+)=(.*)$" _match "${_override}")

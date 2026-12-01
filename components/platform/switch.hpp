@@ -13,11 +13,11 @@ namespace Platform::Switch
     /// Called once from Platform::init.
     void init();
 
-    /// Height of the console's own screen. The interface is laid out for it.
+    /// Height the interface is laid out for. At 1080 lines it is drawn one and a half times as large.
     inline constexpr int sScreenHeight = 720;
 
-    /// Width and height to draw at: those of the console's own screen, or 1920x1080 for a television while
-    /// the console is in its dock. What the settings say about the resolution is not used.
+    /// Width and height to draw at, on the console's own screen and in the dock. What the settings say about
+    /// the resolution is not used.
     std::pair<int, int> getDisplaySize();
 
     /// Directory the application was installed to on the SD card, e.g. /switch/openmw.
@@ -46,8 +46,8 @@ namespace Platform::Switch
     void setCurrentThreadPriority(ThreadPriority priority, std::string_view name = {});
 
     /// Writes to the log what the frame rate depends on the most and the application does not decide:
-    /// the clock rates of the CPU, the GPU and the memory, which overclocking tools change behind its
-    /// back, and whether Mesa runs OpenGL calls on a thread of its own.
+    /// the CPU cores, the present interval, and the clock rates of the CPU, the GPU and the memory, which
+    /// overclocking tools change behind its back.
     void logSystemInfo();
 }
 
