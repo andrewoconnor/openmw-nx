@@ -167,11 +167,15 @@ namespace Platform::Switch
         // Half the time of the thread that draws goes into Mesa. With this, Mesa does its part on a
         // thread of its own, as it does on other systems when this variable is set.
         setenv("mesa_glthread", "true", 0);
+#ifdef __SWITCH2__
+        sOpenGLThread = std::string_view(std::getenv("mesa_glthread")) == "true";
+#else
         if (std::string_view(std::getenv("mesa_glthread")) == "true")
         {
             nxglthreadSetThreadStartCallback([] { setCurrentThreadPriority(ThreadPriority::Main, "gl"); });
             sOpenGLThread = nxglthreadSetEnabled(true);
         }
+#endif
     }
 
     std::pair<int, int> getDisplaySize()

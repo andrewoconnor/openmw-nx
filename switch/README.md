@@ -31,7 +31,9 @@ The result is in `build-switch2/sdcard`. This build differs from the Switch 1 bu
 
 - OpenGL comes from OunceVK: Zink on Mesa's NVK Vulkan driver. OunceVK exports the desktop OpenGL entry
   points itself, so `glshim/` is not built.
-- `glthread/` is not built. It only works with devkitPro's Mesa 20.1.
+- `glthread/` is not built. It only works with devkitPro's Mesa 20.1. Mesa's own glthread runs instead
+  when `mesa_glthread=true`, the default. OunceVK's EGL driver needs a patch for that, which
+  [openmw-nx2](https://github.com/andrewoconnor/openmw-nx2) applies (`patches/ouncevk/`).
 - libounce already uses mimalloc as the C library's allocator, so `malloc/` is not built.
 - The game is drawn at 1920x1080 on the console's own screen and in the dock.
 - The handheld screen runs at up to 120 Hz with variable refresh (VRR), see `OPENMW_SWITCH_FRAME_RATES`
