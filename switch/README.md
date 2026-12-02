@@ -42,9 +42,9 @@ The log is in `switch/openmw/config/openmw.log`.
 
 ## Display and controller
 
-- **Resolution:** the game draws at 1920x1080, on the console's own screen and in the dock. The
+- **Resolution:** the game draws at 1920x1080, in handheld mode and in the dock. The
   interface is laid out for 720 lines and drawn one and a half times as large.
-- **Refresh rate:** on the console's own screen it runs at up to 120 Hz, with variable refresh (VRR).
+- **Refresh rate:** in handheld mode it runs at up to 120 Hz, with variable refresh (VRR).
   A 60 Hz TV stays at 60 Hz.
 - **Buttons** go by what is written on them: where the game says A, it means the button marked A.
 - **Camera:** the vertical camera speed is 0.66 of the horizontal one (`camera y multiplier`). The
@@ -53,25 +53,44 @@ The log is in `switch/openmw/config/openmw.log`.
 
 ## Performance
 
-These made a measurable difference on the console's own screen, where the CPU runs at 1100 MHz and
-the GPU at 561 MHz:
+All figures are from the benchmark in `openmw-nx2`: a minute of turning at a Vivec waterfront, in
+handheld mode, where the CPU runs at 1100 MHz and the GPU at 561 MHz. With the defaults below and a
+`navmesh.db`, it runs at 76 fps. These made a measurable difference:
 
 - **120 Hz with VRR.** At a fixed 60 Hz, the game can't go above 60 fps. With VRR, frames are shown as
   soon as they are ready, so the frame rate varies smoothly between 60 and 120.
-- **Refraction off.** It costs about 3.7 ms a frame on the GPU. In a benchmark at a Vivec waterfront,
-  the game ran at 62 fps with refraction and 76 fps without. That was with view distance 7168,
-  distant terrain and water reflections of buildings. Reflections stay on.
+- **Refraction off.** It costs about 3.7 ms a frame on the GPU: 62 fps with it, 76 fps without.
+  Reflections stay on.
 - **`-O3`.** The main and draw threads are 8–14% faster than with devkitPro's `-O2`.
+- **Compressed render targets.** A fix in `openmw-nx2`'s OunceVK patches lets NVK compress colour
+  render targets. With shadows on, the benchmark went from 63 to 70 fps.
+- **Shadow map reuse** (`shadow update interval = 2`). Shadow maps are culled and drawn every second
+  frame, and the two cull buffers share them, so they are never more than one frame old. With
+  shadows on, 70 to 80 fps. The reuse comes from kartoffels123's work for OpenMW, with two fixes: the
+  valid region of each shadow map follows the current camera, and the buffers share maps.
+- **MSAA through the post-processor.** The window is single-sampled, because the Switch's EGL has none
+  with multisampling. The scene is drawn multisampled into the post-processor's framebuffer. 2x,
+  together with alpha-to-coverage and 2048 shadow maps, took the benchmark from 80 to 76 fps. With 4x
+  it ran at 67 fps, with the GPU the limit.
+- **`navmesh.db` and `min update interval ms = 5000`.** See [Navigation mesh](#navigation-mesh).
 
 These defaults differ from OpenMW's, and are baked into `defaults.bin` (see
 `cmake/SwitchPackage.cmake`):
 - `vsync mode = 1`, `controller menus = true`;
-- `distant terrain = true`, water `shader = true`;
+- `distant terrain = true`, water `shader = true`, water `small feature culling pixel size = 40`;
 - `camera y multiplier = 0.66`;
-- `lighting method = shaders`, `transparent postpass = false`, Lua `gc steps per frame = 25`;
+- `lighting method = shaders`, `transparent postpass = false`, `maximum light distance = 4096`, Lua
+  `gc steps per frame = 25`;
+- `antialiasing = 2`, `antialias alpha test = true`;
+- shadows on, from objects, actors and the player, not terrain: `number of shadow maps = 2`,
+  `maximum shadow map distance = 4096`, `shadow map resolution = 2048`,
+  `shadow update interval = 2`;
 - the navmesh disk cache read from `switch/openmw/navmesh.db`, never written
   (`enable nav mesh disk cache = true`, `write to navmeshdb = false`), and
   `min update interval ms = 5000`.
+
+An override names a setting as it appears in `files/settings-default.cfg`. A name that appears in more
+than one section takes the section, as in `[Water] small feature culling pixel size=40`.
 
 ## Navigation mesh
 

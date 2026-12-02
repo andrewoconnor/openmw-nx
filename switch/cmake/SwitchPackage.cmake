@@ -44,17 +44,51 @@ set(_setting_overrides
     "distant terrain=true"
     "shader=true"
     "camera y multiplier=0.66"
+    "antialiasing=2"
+    "antialias alpha test=true"
+    "maximum light distance=4096"
+    "[Water] small feature culling pixel size=40"
+    "enable shadows=true"
+    "actor shadows=true"
+    "player shadows=true"
+    "object shadows=true"
+    "number of shadow maps=2"
+    "maximum shadow map distance=4096"
+    "shadow map resolution=2048"
+    "shadow update interval=2"
 )
 file(READ "${OpenMW_SOURCE_DIR}/files/settings-default.cfg" _settings)
 foreach(_override IN LISTS _setting_overrides)
-    string(REGEX MATCH "^([^=]+)=(.*)$" _match "${_override}")
-    set(_name "${CMAKE_MATCH_1}")
-    set(_value "${CMAKE_MATCH_2}")
-    string(REGEX REPLACE "(\n${_name} = )[^\n]*" "\\1${_value}" _replaced "${_settings}")
-    if(_replaced STREQUAL _settings)
-        message(FATAL_ERROR "Switch default for '${_name}': no such setting in files/settings-default.cfg")
+    string(REGEX MATCH "^(\\[([A-Za-z ]+)\\] )?([^=]+)=(.*)$" _match "${_override}")
+    set(_section "${CMAKE_MATCH_2}")
+    set(_name "${CMAKE_MATCH_3}")
+    set(_value "${CMAKE_MATCH_4}")
+    set(_before "")
+    set(_scope "${_settings}")
+    set(_after "")
+    if(_section)
+        string(FIND "${_settings}" "\n[${_section}]\n" _start)
+        if(_start EQUAL -1)
+            message(FATAL_ERROR "Switch default for '${_override}': no section [${_section}] in files/settings-default.cfg")
+        endif()
+        math(EXPR _start "${_start} + 1")
+        string(SUBSTRING "${_settings}" 0 ${_start} _before)
+        string(SUBSTRING "${_settings}" ${_start} -1 _scope)
+        string(FIND "${_scope}" "\n[" _end)
+        if(NOT _end EQUAL -1)
+            string(SUBSTRING "${_scope}" ${_end} -1 _after)
+            string(SUBSTRING "${_scope}" 0 ${_end} _scope)
+        endif()
     endif()
-    set(_settings "${_replaced}")
+    string(REGEX MATCHALL "\n${_name} = " _found "${_scope}")
+    list(LENGTH _found _count)
+    if(_count EQUAL 0)
+        message(FATAL_ERROR "Switch default for '${_override}': no such setting in files/settings-default.cfg")
+    elseif(_count GREATER 1)
+        message(FATAL_ERROR "Switch default for '${_override}': the setting is in more than one section, name one as in \"[Water] ${_name}=...\"")
+    endif()
+    string(REGEX REPLACE "(\n${_name} = )[^\n]*" "\\1${_value}" _scope "${_scope}")
+    set(_settings "${_before}${_scope}${_after}")
 endforeach()
 file(WRITE "${CMAKE_BINARY_DIR}/switch/settings-default.cfg" "${_settings}")
 pack_resource_file("${CMAKE_BINARY_DIR}/switch/settings-default.cfg" "${OpenMW_BINARY_DIR}" "defaults.bin")
