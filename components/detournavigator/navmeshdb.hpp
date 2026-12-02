@@ -136,7 +136,7 @@ namespace DetourNavigator
     class NavMeshDb
     {
     public:
-        explicit NavMeshDb(std::string_view path, std::uint64_t maxFileSize);
+        explicit NavMeshDb(std::string_view path, std::uint64_t maxFileSize, bool readOnly = false);
 
         Sqlite3::Transaction startTransaction(Sqlite3::TransactionMode mode = Sqlite3::TransactionMode::Default);
 

@@ -166,8 +166,8 @@ namespace DetourNavigator
         return stream << "unknown shape type (" << static_cast<std::underlying_type_t<ShapeType>>(value) << ")";
     }
 
-    NavMeshDb::NavMeshDb(std::string_view path, std::uint64_t maxFileSize)
-        : mDb(Sqlite3::makeDb(path, schema))
+    NavMeshDb::NavMeshDb(std::string_view path, std::uint64_t maxFileSize, bool readOnly)
+        : mDb(readOnly ? Sqlite3::makeImmutableDb(path) : Sqlite3::makeDb(path, schema))
         , mGetMaxTileId(*mDb, DbQueries::GetMaxTileId{})
         , mFindTile(*mDb, DbQueries::FindTile{})
         , mGetTileData(*mDb, DbQueries::GetTileData{})
@@ -181,6 +181,8 @@ namespace DetourNavigator
         , mInsertShape(*mDb, DbQueries::InsertShape{})
         , mVacuum(*mDb, DbQueries::Vacuum{})
     {
+        if (readOnly)
+            return;
         const std::uint64_t dbPageSize = getPageSize(*mDb);
         if (dbPageSize == 0)
             throw std::runtime_error("NavMeshDb page size is zero");

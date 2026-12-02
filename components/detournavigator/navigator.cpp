@@ -16,10 +16,12 @@ namespace DetourNavigator
         if (settings.mEnableNavMeshDiskCache)
         {
             const std::string path = Files::pathToUnicodeString(userDataPath / "navmesh.db");
-            Log(Debug::Info) << "Using " << path << " to store navigation mesh cache";
+            const bool readOnly = !settings.mWriteToNavMeshDb;
+            Log(Debug::Info) << "Using " << path << (readOnly ? " to read" : " to store")
+                             << " navigation mesh cache";
             try
             {
-                db = std::make_unique<NavMeshDb>(path, settings.mMaxDbFileSize);
+                db = std::make_unique<NavMeshDb>(path, settings.mMaxDbFileSize, readOnly);
             }
             catch (const std::exception& e)
             {

@@ -31,4 +31,35 @@ namespace Sqlite3
             throw std::runtime_error("Failed create database schema: " + std::string(sqlite3_errmsg(handle)));
         return result;
     }
+
+    Db makeImmutableDb(std::string_view path)
+    {
+        std::string uri = "file:";
+        for (const char c : path)
+        {
+            if (c == '%' || c == '?' || c == '#')
+            {
+                constexpr char digits[] = "0123456789ABCDEF";
+                const auto byte = static_cast<unsigned char>(c);
+                uri += '%';
+                uri += digits[byte >> 4];
+                uri += digits[byte & 0xf];
+            }
+            else if (c == '\\')
+                uri += '/';
+            else
+                uri += c;
+        }
+        uri += "?immutable=1";
+
+        sqlite3* handle = nullptr;
+        const int flags = SQLITE_OPEN_READONLY | SQLITE_OPEN_URI | SQLITE_OPEN_NOMUTEX;
+        if (const int ec = sqlite3_open_v2(uri.c_str(), &handle, flags, nullptr); ec != SQLITE_OK)
+        {
+            const std::string message(sqlite3_errmsg(handle));
+            sqlite3_close(handle);
+            throw std::runtime_error("Failed to open database: " + message);
+        }
+        return Db(handle);
+    }
 }
