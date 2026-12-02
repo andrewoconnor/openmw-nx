@@ -17,6 +17,7 @@
 #include <nxcrash.h>
 #include <nxfsguard.h>
 #include <nxfspolicy.h>
+#include <ouncevk/profile.h>
 #include <switch.h>
 
 #include <components/debug/debuglog.hpp>
@@ -227,6 +228,16 @@ namespace Platform::Switch
         Log(Debug::Info) << "Clock rates: CPU " << megahertz(PcvModuleId_CpuBus) << " MHz, GPU "
                          << megahertz(PcvModuleId_GPU) << " MHz, memory " << megahertz(PcvModuleId_EMC) << " MHz";
         clkrstExit();
+    }
+
+    void logDriverStats()
+    {
+#ifdef OUNCEVK_PROFILE_COMPRESSION
+        ouncevk_profile profile;
+        if (ouncevk_profile_read(&profile, false))
+            Log(Debug::Info) << "GPU memory: " << profile.compressed_mems << " compressed allocations, "
+                             << profile.compression_fallbacks << " compression fallbacks";
+#endif
     }
 }
 

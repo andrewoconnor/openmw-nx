@@ -404,6 +404,9 @@ OMW::Engine::Engine(Files::ConfigurationManager& configurationManager)
 
 OMW::Engine::~Engine()
 {
+#ifdef __SWITCH__
+    Platform::Switch::logDriverStats();
+#endif
     if (mScreenCaptureOperation != nullptr)
     {
         mScreenCaptureOperation->stop();

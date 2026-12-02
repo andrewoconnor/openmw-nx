@@ -49,6 +49,8 @@ namespace Platform::Switch
     /// the CPU cores, the present interval, and the clock rates of the CPU, the GPU and the memory, which
     /// overclocking tools change behind its back.
     void logSystemInfo();
+
+    void logDriverStats();
 }
 
 #endif
