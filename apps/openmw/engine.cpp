@@ -507,7 +507,9 @@ void OMW::Engine::createWindow()
     const Settings::WindowMode windowMode = Settings::video().mWindowMode;
     const bool windowBorder = Settings::video().mWindowBorder;
     const SDLUtil::VSyncMode vsync = Settings::video().mVsyncMode;
+#ifndef __SWITCH__
     unsigned antialiasing = static_cast<unsigned>(Settings::video().mAntialiasing);
+#endif
 
     int posX = SDL_WINDOWPOS_CENTERED_DISPLAY(screen);
     int posY = SDL_WINDOWPOS_CENTERED_DISPLAY(screen);
@@ -553,11 +555,13 @@ void OMW::Engine::createWindow()
     checkSDLError(SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3));
 #endif
 
+#ifndef __SWITCH__
     if (antialiasing > 0)
     {
         checkSDLError(SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, 1));
         checkSDLError(SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, antialiasing));
     }
+#endif
 
     osg::ref_ptr<SDLUtil::GraphicsWindowSDL2> graphicsWindow;
     while (!graphicsWindow || !graphicsWindow->valid())
@@ -567,6 +571,7 @@ void OMW::Engine::createWindow()
             mWindow = SDL_CreateWindow("OpenMW", posX, posY, width, height, flags);
             if (!mWindow)
             {
+#ifndef __SWITCH__
                 // Try with a lower AA
                 if (antialiasing > 0)
                 {
@@ -578,6 +583,7 @@ void OMW::Engine::createWindow()
                     continue;
                 }
                 else
+#endif
                 {
                     std::stringstream error;
                     error << "Failed to create SDL window: " << SDL_GetError();
@@ -612,6 +618,7 @@ void OMW::Engine::createWindow()
         if (!graphicsWindow->valid())
             throw std::runtime_error("Failed to create GraphicsContext");
 
+#ifndef __SWITCH__
         if (traits->samples < antialiasing)
         {
             Log(Debug::Warning) << "Warning: Framebuffer MSAA level is only " << traits->samples << "x instead of "
@@ -624,6 +631,7 @@ void OMW::Engine::createWindow()
             checkSDLError(SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, antialiasing));
             continue;
         }
+#endif
 
         if (traits->red < 8)
             Log(Debug::Warning) << "Warning: Framebuffer only has a " << traits->red << " bit red channel.";
