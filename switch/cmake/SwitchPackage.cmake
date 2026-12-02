@@ -35,8 +35,9 @@ target_link_libraries(openmw ${OPENMW_SWITCH_STATIC_STATIC_LIBRARIES})
 set(_setting_overrides
     "vsync mode=1"
     "controller menus=true"
-    "enable nav mesh disk cache=false"
+    "enable nav mesh disk cache=true"
     "write to navmeshdb=false"
+    "min update interval ms=5000"
     "transparent postpass=false"
     "lighting method=shaders"
     "gc steps per frame=25"

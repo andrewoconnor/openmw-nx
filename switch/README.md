@@ -69,7 +69,28 @@ These defaults differ from OpenMW's, and are baked into `defaults.bin` (see
 - `distant terrain = true`, water `shader = true`;
 - `camera y multiplier = 0.66`;
 - `lighting method = shaders`, `transparent postpass = false`, Lua `gc steps per frame = 25`;
-- the navmesh disk cache off.
+- the navmesh disk cache read from `switch/openmw/navmesh.db`, never written
+  (`enable nav mesh disk cache = true`, `write to navmeshdb = false`), and
+  `min update interval ms = 5000`.
+
+## Navigation mesh
+
+Without `navmesh.db`, OpenMW builds every navmesh tile after each load, which keeps a CPU core busy
+for minutes. A `navmesh.db` made on a PC saves that work:
+
+1. On a PC, install OpenMW 0.51.0 with the same Morrowind data and content files as on the console.
+2. Run `openmw-navmeshtool --process-interior-cells`. It writes `navmesh.db` to OpenMW's user data
+   folder.
+3. Copy `navmesh.db` to `switch/openmw`.
+
+The game opens the file read-only and immutable (`Sqlite3::makeImmutableDb`): the port refuses writes
+to `switch/openmw`, and libnx has no file locks, so an ordinary SQLite open fails there. Tiles that
+are not in the file are built at run time, as before. At a Vivec waterfront, 585 of 709 tiles came
+from a file made on a PC, and the game loaded 1.8 s faster.
+
+`min update interval ms = 5000` limits how often a tile is built again after an object in it moves.
+Vivec's banners turn all the time, and at OpenMW's 250 ms they kept a core busy. It only changes how
+soon AI routes take a moved door or banner into account. Collision does not depend on it.
 
 ## Where OpenMW writes
 
