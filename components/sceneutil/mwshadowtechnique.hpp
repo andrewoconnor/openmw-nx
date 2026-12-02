@@ -29,6 +29,7 @@
 #include <osg/MatrixTransform>
 #include <osg/LightSource>
 #include <osg/PolygonOffset>
+#include <osg/observer_ptr>
 
 #include <osgShadow/ShadowTechnique>
 
@@ -198,6 +199,8 @@ namespace SceneUtil {
             unsigned int                        _sm_i;
             osg::ref_ptr<osg::Texture2D>        _texture;
             osg::ref_ptr<osg::Camera>           _camera;
+            osg::Matrixd                        _validRegionViewProjection;
+            bool                                _hasValidRegion = false;
         };
 
         typedef std::list< osg::ref_ptr<ShadowData> > ShadowDataList;
@@ -235,8 +238,8 @@ namespace SceneUtil {
             std::array<Uniforms, 2>     _uniforms;
 
             unsigned int _numValidShadows;
-            unsigned int _framesSinceLastShadowCull = 0;
-            double _lastShadowCullReferenceTime = 0.0;
+            ShadowDataList _sharedShadowDataList;
+            bool _sharingShadowData = false;
         };
 
         virtual ViewDependentData* createViewDependentData(osgUtil::CullVisitor* cv);
@@ -264,6 +267,8 @@ namespace SceneUtil {
         virtual void assignShadowStateSettings(osgUtil::CullVisitor& cv, osg::Camera* camera, unsigned int sm_i, Uniforms& uniforms);
         
         virtual void assignValidRegionSettings(osgUtil::CullVisitor& cv, osg::Camera* camera, unsigned int sm_i, Uniforms& uniforms);
+
+        void assignValidRegionMatrix(osgUtil::CullVisitor& cv, const osg::Matrixd& lightViewProjection, unsigned int sm_i, Uniforms& uniforms);
 
         virtual void cullShadowReceivingScene(osgUtil::CullVisitor* cv) const;
 
@@ -316,6 +321,11 @@ namespace SceneUtil {
         unsigned int                            _worldMask = ~0u;
 
         unsigned int                            _shadowUpdateInterval = 1;
+
+        osg::observer_ptr<ViewDependentData>    _lastShadowUpdateData;
+        const osg::Camera*                      _lastShadowUpdateCamera = nullptr;
+        unsigned int                            _lastShadowUpdateFrame = 0;
+        double                                  _lastShadowUpdateTime = 0.0;
 
         double                                  _frustumExpansionBase = 0.0;
         double                                  _frustumExpansionPerSkip = 0.0;

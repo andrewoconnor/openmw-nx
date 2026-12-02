@@ -992,6 +992,8 @@ void SceneUtil::MWShadowTechnique::copyShadowMap(osgUtil::CullVisitor& cv, ViewD
         lhs_sd->_textureUnit = rhs_sd->_textureUnit;
         lhs_sd->_texture = rhs_sd->_texture;
         lhs_sd->_sm_i = rhs_sd->_sm_i;
+        lhs_sd->_validRegionViewProjection = rhs_sd->_validRegionViewProjection;
+        lhs_sd->_hasValidRegion = rhs_sd->_hasValidRegion;
         sdl.push_back(lhs_sd);
     }
 
@@ -1013,7 +1015,10 @@ void SceneUtil::MWShadowTechnique::copyShadowStateSettings(osgUtil::CullVisitor&
     unsigned int slot = cv.getTraversalNumber() % 2;
     for (const auto& sd : vdd->getShadowDataList())
     {
-        assignValidRegionSettings(cv, sd->_camera, sd->_sm_i, vdd->_uniforms[slot]);
+        if (sd->_hasValidRegion)
+            assignValidRegionMatrix(cv, sd->_validRegionViewProjection, sd->_sm_i, vdd->_uniforms[slot]);
+        else
+            assignValidRegionSettings(cv, sd->_camera, sd->_sm_i, vdd->_uniforms[slot]);
         assignShadowStateSettings(cv, sd->_camera, sd->_sm_i, vdd->_uniforms[slot]);
     }
 }
@@ -1119,50 +1124,69 @@ void MWShadowTechnique::cull(osgUtil::CullVisitor& cv)
     cv.popStateSet();
 
     // Temporal reuse: skip shadow cascade cull on non-update frames.
-    // Reuse previous frame's shadow textures (FBO-persistent) + uniforms (already in correct slot).
-    // Per-VDD counter: each CullVisitor has its own VDD (two CVs alternate in DrawThreadPerContext),
-    // so we count per-VDD calls rather than using global frame numbers.
-    // Note: we do NOT recompute uniforms here. Each VDD always uses the same uniform slot
-    // (traversalNumber % 2), so the values from the previous UPDATE are still valid.
-    // Recomputing via copyShadowStateSettings would produce wrong validRegionMatrix values
-    // because shadow cameras have post-adjustment projection matrices, but assignValidRegionSettings
-    // needs pre-adjustment projections (the adjustment happens between the two assign calls
-    // in the UPDATE path).
+    // Reuse the newest shadow textures (FBO-persistent) of this view's last update.
+    // Each CullVisitor has its own VDD (two CVs alternate in DrawThreadPerContext), so a VDD
+    // that did not do the last update takes that VDD's shadow maps with copyShadowMap, and
+    // keeps its own ShadowData in _sharedShadowDataList meanwhile.
+    // Each VDD always uses the same uniform slot (traversalNumber % 2).
+    // The valid region needs pre-adjustment projections (the adjustment happens between the
+    // two assign calls in the UPDATE path), so the UPDATE path keeps them in ShadowData.
     // Staleness cap: force a shadow update if the shadow map is too old.
     // At low FPS the skip gap grows (e.g. 133ms at 15fps with interval=2),
     // making stale shadows noticeable. Cap at 40ms — this lets the skip
     // work at 30+ fps where it helps, and backs off when FPS is already low.
     constexpr double maxShadowStaleness = 0.040;
-    double currentTime = cv.getFrameStamp()->getReferenceTime();
-    bool tooStale = (vdd->_lastShadowCullReferenceTime > 0.0)
-        && (currentTime - vdd->_lastShadowCullReferenceTime) > maxShadowStaleness;
+    const double currentTime = cv.getFrameStamp()->getReferenceTime();
+    const unsigned int frameNumber = cv.getFrameStamp()->getFrameNumber();
+    const osg::Camera* currentCamera = cv.getCurrentCamera();
+    osg::ref_ptr<ViewDependentData> lastUpdate;
+    _lastShadowUpdateData.lock(lastUpdate);
 
     if (_shadowUpdateInterval > 1
-        && vdd->_framesSinceLastShadowCull > 0
-        && vdd->_framesSinceLastShadowCull < _shadowUpdateInterval
-        && !tooStale)
+        && lastUpdate
+        && lastUpdate->numValidShadows() > 0
+        && _lastShadowUpdateCamera == currentCamera
+        && frameNumber - _lastShadowUpdateFrame < _shadowUpdateInterval
+        && currentTime - _lastShadowUpdateTime <= maxShadowStaleness)
     {
-        ++vdd->_framesSinceLastShadowCull;
-
-        // Recompute only shadowSpaceMatrix (SSM) for current camera position.
-        // VRM (validRegionMatrix) stays from previous UPDATE — it was computed with
-        // pre-adjustment projection which we no longer have access to.
-        // SSM needs current inverse(ModelView) so fragments in current eye space
-        // map correctly to the stale shadow textures.
+        if (lastUpdate.get() == vdd)
         {
+            // Recompute shadowSpaceMatrix (SSM) and validRegionMatrix (VRM) for current camera position.
+            // Both need current inverse(ModelView) so fragments in current eye space
+            // map correctly to the stale shadow textures.
             unsigned int slot = cv.getTraversalNumber() % 2;
             for (const auto& sd : vdd->getShadowDataList())
+            {
+                if (sd->_hasValidRegion)
+                    assignValidRegionMatrix(cv, sd->_validRegionViewProjection, sd->_sm_i, vdd->_uniforms[slot]);
                 assignShadowStateSettings(cv, sd->_camera, sd->_sm_i, vdd->_uniforms[slot]);
-        }
+            }
 
-        if (vdd->numValidShadows() > 0)
             prepareStateSetForRenderingShadow(*vdd, cv.getTraversalNumber());
+        }
+        else
+        {
+            if (!vdd->_sharingShadowData)
+            {
+                vdd->_sharedShadowDataList.swap(vdd->_shadowDataList);
+                vdd->_sharingShadowData = true;
+            }
+            copyShadowMap(cv, vdd, lastUpdate.get());
+        }
 
         cv.setComputeNearFarMode(cachedNearFarMode);
         return;
     }
-    vdd->_framesSinceLastShadowCull = 1;
-    vdd->_lastShadowCullReferenceTime = currentTime;
+
+    if (vdd->_sharingShadowData)
+    {
+        vdd->_sharedShadowDataList.swap(vdd->_shadowDataList);
+        vdd->_sharingShadowData = false;
+    }
+    _lastShadowUpdateData = vdd;
+    _lastShadowUpdateCamera = currentCamera;
+    _lastShadowUpdateFrame = frameNumber;
+    _lastShadowUpdateTime = currentTime;
 
     if (cv.getComputeNearFarMode()!=osg::CullSettings::DO_NOT_COMPUTE_NEAR_FAR)
     {
@@ -1568,9 +1592,12 @@ void MWShadowTechnique::cull(osgUtil::CullVisitor& cv)
 
             cv.popStateSet();
 
+            sd->_hasValidRegion = false;
             if (!orthographicViewFrustum && settings->getShadowMapProjectionHint()==ShadowSettings::PERSPECTIVE_SHADOW_MAP)
             {
-                assignValidRegionSettings(cv, camera, sm_i, vddUniforms);
+                sd->_validRegionViewProjection = camera->getViewMatrix() * camera->getProjectionMatrix();
+                sd->_hasValidRegion = true;
+                assignValidRegionMatrix(cv, sd->_validRegionViewProjection, sm_i, vddUniforms);
 
                 if (settings->getMultipleShadowMapHint() == ShadowSettings::CASCADED)
                     adjustPerspectiveShadowMapCameraSettings(vdsmCallback->getRenderStage(), frustum, pl, camera.get(), cascaseNear, cascadeFar);
@@ -3202,7 +3229,12 @@ void MWShadowTechnique::assignShadowStateSettings(osgUtil::CullVisitor& cv, osg:
 
 void SceneUtil::MWShadowTechnique::assignValidRegionSettings(osgUtil::CullVisitor & cv, osg::Camera* camera, unsigned int sm_i, Uniforms & uniforms)
 {
-    osg::Matrix validRegionMatrix = osg::Matrix::inverse(*cv.getModelViewMatrix()) *  camera->getViewMatrix() * camera->getProjectionMatrix();
+    assignValidRegionMatrix(cv, camera->getViewMatrix() * camera->getProjectionMatrix(), sm_i, uniforms);
+}
+
+void SceneUtil::MWShadowTechnique::assignValidRegionMatrix(osgUtil::CullVisitor& cv, const osg::Matrixd& lightViewProjection, unsigned int sm_i, Uniforms& uniforms)
+{
+    osg::Matrix validRegionMatrix = osg::Matrix::inverse(*cv.getModelViewMatrix()) * lightViewProjection;
 
     std::string validRegionUniformName = "validRegionMatrix" + std::to_string(sm_i);
     osg::ref_ptr<osg::Uniform> validRegionUniform;
