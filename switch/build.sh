@@ -17,7 +17,13 @@ if [ -z "$DEVKITPRO" ]; then
     exit 1
 fi
 
+launcher=()
+if command -v ccache > /dev/null; then
+    launcher=(-DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache)
+fi
+
 cmake -S "$source_dir" -B "$build_dir" -G "Unix Makefiles" \
+    "${launcher[@]}" \
     -DCMAKE_TOOLCHAIN_FILE="$source_dir/switch/cmake/SwitchToolchain.cmake" \
     -DCMAKE_BUILD_TYPE=Release \
     "-DCMAKE_C_FLAGS_RELEASE=-g -O3 -DNDEBUG" \
