@@ -162,6 +162,9 @@ The homebrew menu can't pass environment variables, so OpenMW reads them from an
     # building their own chunks.
     OPENMW_TERRAIN_PRELOAD_TAKEOVER=1
 
+    # Distance in units a camera can move before its terrain view is rebuilt. The default is 150.
+    OPENMW_TERRAIN_REUSE_DISTANCE=512
+
     # Frames per second at 120 Hz and at 60 Hz, and whether to allow VRR, for nwindowSetFrameRates.
     # 0 presents every refresh. 0,60,1 is the default. An empty value presents once every 1/60 s.
     OPENMW_SWITCH_FRAME_RATES=0,60,1

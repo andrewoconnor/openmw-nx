@@ -3,9 +3,29 @@
 #include "quadtreenode.hpp"
 
 #include <algorithm>
+#include <cstdlib>
+#include <string>
+
+#include <components/debug/debuglog.hpp>
 
 namespace Terrain
 {
+
+    float getReuseDistanceSetting(float defaultDistance)
+    {
+        const char* const value = std::getenv("OPENMW_TERRAIN_REUSE_DISTANCE");
+        if (value == nullptr || *value == '\0')
+            return defaultDistance;
+        char* end = nullptr;
+        const float distance = std::strtof(value, &end);
+        if (end == value || *end != '\0' || !(distance >= 1.f && distance <= 4096.f))
+        {
+            Log(Debug::Warning) << "Ignoring OPENMW_TERRAIN_REUSE_DISTANCE=" << value << ", expected 1 to 4096";
+            return defaultDistance;
+        }
+        Log(Debug::Info) << "Terrain view reuse distance: " << distance;
+        return distance;
+    }
 
     ViewData::ViewData()
         : mNumEntries(0)
