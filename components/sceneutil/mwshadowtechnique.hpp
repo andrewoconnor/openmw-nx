@@ -21,6 +21,8 @@
 #define COMPONENTS_SCENEUTIL_MWSHADOWTECHNIQUE_H 1
 
 #include <array>
+#include <map>
+#include <vector>
 #include <mutex>
 #include <string>
 
@@ -240,6 +242,8 @@ namespace SceneUtil {
             unsigned int _numValidShadows;
             ShadowDataList _sharedShadowDataList;
             bool _sharingShadowData = false;
+            std::vector<osg::ref_ptr<ShadowData>> _cascadeShadowData;
+            std::vector<osg::ref_ptr<ShadowData>> _cascadeProxies;
         };
 
         virtual ViewDependentData* createViewDependentData(osgUtil::CullVisitor* cv);
@@ -279,6 +283,8 @@ namespace SceneUtil {
         void setWorldMask(unsigned int worldMask) { _worldMask = worldMask; }
 
         void setShadowUpdateInterval(unsigned int interval) { _shadowUpdateInterval = interval; }
+
+        void setStaggerCascadeUpdates(bool stagger) { _staggerCascadeUpdates = stagger; }
 
         void setFrustumExpansion(double base, double perSkip) { _frustumExpansionBase = base; _frustumExpansionPerSkip = perSkip; }
 
@@ -321,6 +327,17 @@ namespace SceneUtil {
         unsigned int                            _worldMask = ~0u;
 
         unsigned int                            _shadowUpdateInterval = 1;
+
+        bool                                    _staggerCascadeUpdates = false;
+
+        struct CascadeUpdate
+        {
+            osg::ref_ptr<ShadowData> _shadowData;
+            osg::observer_ptr<ViewDependentData> _viewDependentData;
+            unsigned int _frame = 0;
+            double _time = 0.0;
+        };
+        std::map<const osg::Camera*, std::vector<CascadeUpdate>> _cascadeUpdates;
 
         osg::observer_ptr<ViewDependentData>    _lastShadowUpdateData;
         const osg::Camera*                      _lastShadowUpdateCamera = nullptr;

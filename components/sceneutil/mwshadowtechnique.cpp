@@ -801,6 +801,9 @@ void MWShadowTechnique::ViewDependentData::releaseGLObjects(osg::State* state) c
     {
         (*itr)->releaseGLObjects(state);
     }
+    for (const auto& sd : _cascadeShadowData)
+        if (sd)
+            sd->releaseGLObjects(state);
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////
@@ -1141,8 +1144,11 @@ void MWShadowTechnique::cull(osgUtil::CullVisitor& cv)
     const osg::Camera* currentCamera = cv.getCurrentCamera();
     osg::ref_ptr<ViewDependentData> lastUpdate;
     _lastShadowUpdateData.lock(lastUpdate);
+    const bool staggerCascades = _staggerCascadeUpdates && _shadowUpdateInterval > 1
+        && settings->getNumShadowMapsPerLight() > 1;
 
-    if (_shadowUpdateInterval > 1
+    if (!staggerCascades
+        && _shadowUpdateInterval > 1
         && lastUpdate
         && lastUpdate->numValidShadows() > 0
         && _lastShadowUpdateCamera == currentCamera
@@ -1278,6 +1284,17 @@ void MWShadowTechnique::cull(osgUtil::CullVisitor& cv)
     unsigned int numShadowMapsPerLight = settings->getNumShadowMapsPerLight();
 
     LightDataList& pll = vdd->getLightDataList();
+
+    const bool staggerThisFrame = staggerCascades && pll.size() == 1;
+    std::vector<CascadeUpdate>* cascades = nullptr;
+    if (staggerThisFrame)
+    {
+        cascades = &_cascadeUpdates[currentCamera];
+        if (cascades->size() != numShadowMapsPerLight)
+            cascades->assign(numShadowMapsPerLight, CascadeUpdate());
+        vdd->_cascadeShadowData.resize(numShadowMapsPerLight);
+        vdd->_cascadeProxies.resize(numShadowMapsPerLight);
+    }
     for(LightDataList::iterator itr = pll.begin();
         itr != pll.end();
         ++itr)
@@ -1425,7 +1442,48 @@ void MWShadowTechnique::cull(osgUtil::CullVisitor& cv)
         {
             osg::ref_ptr<ShadowData> sd;
 
-            if (previous_sdl.empty())
+            if (staggerThisFrame)
+            {
+                CascadeUpdate& cascade = (*cascades)[sm_i];
+                osg::ref_ptr<ViewDependentData> cascadeOwner;
+                cascade._viewDependentData.lock(cascadeOwner);
+                const bool due = frameNumber % _shadowUpdateInterval == sm_i % _shadowUpdateInterval;
+                if (!due && cascadeOwner && cascade._shadowData
+                    && frameNumber - cascade._frame < _shadowUpdateInterval
+                    && currentTime - cascade._time <= maxShadowStaleness)
+                {
+                    osg::ref_ptr<ShadowData> reused = cascade._shadowData;
+                    if (reused->_viewDependentData != vdd)
+                    {
+                        osg::ref_ptr<ShadowData>& proxy = vdd->_cascadeProxies[sm_i];
+                        if (!proxy)
+                            proxy = new ShadowData(vdd);
+                        proxy->_camera = reused->_camera;
+                        proxy->_texture = reused->_texture;
+                        proxy->_validRegionViewProjection = reused->_validRegionViewProjection;
+                        proxy->_hasValidRegion = reused->_hasValidRegion;
+                        reused = proxy;
+                    }
+
+                    if (reused->_hasValidRegion)
+                        assignValidRegionMatrix(cv, reused->_validRegionViewProjection, sm_i, vddUniforms);
+                    assignShadowStateSettings(cv, reused->_camera, sm_i, vddUniforms);
+
+                    pl.textureUnits.push_back(textureUnit);
+                    reused->_textureUnit = textureUnit;
+                    reused->_sm_i = sm_i;
+                    sdl.push_back(reused);
+                    ++textureUnit;
+                    ++numValidShadows;
+                    continue;
+                }
+
+                osg::ref_ptr<ShadowData>& own = vdd->_cascadeShadowData[sm_i];
+                if (!own)
+                    own = new ShadowData(vdd);
+                sd = own;
+            }
+            else if (previous_sdl.empty())
             {
                 OSG_INFO<<"Create new ShadowData"<<std::endl;
                 sd = new ShadowData(vdd);
@@ -1623,6 +1681,15 @@ void MWShadowTechnique::cull(osgUtil::CullVisitor& cv)
             sd->_sm_i = sm_i;
 
             sdl.push_back(sd);
+
+            if (staggerThisFrame)
+            {
+                CascadeUpdate& cascade = (*cascades)[sm_i];
+                cascade._shadowData = sd;
+                cascade._viewDependentData = vdd;
+                cascade._frame = frameNumber;
+                cascade._time = currentTime;
+            }
 
             // increment counters.
             ++textureUnit;

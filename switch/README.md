@@ -169,6 +169,10 @@ The homebrew menu can't pass environment variables, so OpenMW reads them from an
     # cache's minimum size. The log reports what was loaded, how long it took and the heap it used.
     OPENMW_SOUND_PRELOAD=1
 
+    # With shadow update interval 2 and two shadow maps, render one shadow map per frame, alternating,
+    # instead of both every second frame.
+    OPENMW_SHADOW_STAGGER=1
+
     # Frames per second at 120 Hz and at 60 Hz, and whether to allow VRR, for nwindowSetFrameRates.
     # 0 presents every refresh. 0,60,1 is the default. An empty value presents once every 1/60 s.
     OPENMW_SWITCH_FRAME_RATES=0,60,1

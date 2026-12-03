@@ -1,8 +1,12 @@
 #include "shadow.hpp"
 
+#include <cstdlib>
+#include <string_view>
+
 #include <osgShadow/ShadowSettings>
 #include <osgShadow/ShadowedScene>
 
+#include <components/debug/debuglog.hpp>
 #include <components/misc/strings/algorithm.hpp>
 #include <components/settings/categories/shadows.hpp>
 #include <components/stereo/stereomanager.hpp>
@@ -68,6 +72,13 @@ namespace SceneUtil
         mShadowTechnique->setSplitPointDeltaBias(settings.mSplitPointBias);
 
         mShadowTechnique->setShadowUpdateInterval(settings.mShadowUpdateInterval);
+        {
+            const char* const stagger = std::getenv("OPENMW_SHADOW_STAGGER");
+            const bool staggerCascades = stagger != nullptr && std::string_view(stagger) == "1";
+            mShadowTechnique->setStaggerCascadeUpdates(staggerCascades);
+            if (staggerCascades)
+                Log(Debug::Info) << "Shadow cascades update on alternating frames";
+        }
         mShadowTechnique->setFrustumExpansion(settings.mShadowFrustumExpansionBase, settings.mShadowFrustumExpansionPerSkip);
 
         mShadowTechnique->setPolygonOffset(settings.mPolygonOffsetFactor, settings.mPolygonOffsetUnits);
