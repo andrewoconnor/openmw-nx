@@ -326,7 +326,7 @@ namespace MyGUIPlatform
 
         mBuffer[mCurrentBuffer] = new osg::VertexBufferObject;
         mBuffer[mCurrentBuffer]->setDataVariance(osg::Object::DYNAMIC);
-        mBuffer[mCurrentBuffer]->setUsage(GL_DYNAMIC_DRAW);
+        mBuffer[mCurrentBuffer]->setUsage(GL_STREAM_DRAW);
         // NB mBuffer does not own the array
         mBuffer[mCurrentBuffer]->setArray(0, mVertexArray[mCurrentBuffer].get());
 

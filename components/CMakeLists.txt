@@ -345,7 +345,7 @@ add_component_dir (translation
 
 add_component_dir (terrain
     storage world buffercache defs terraingrid material terraindrawable texturemanager chunkmanager compositemaprenderer
-    quadtreeworld quadtreenode viewdata cellborder view heightcull trace
+    quadtreeworld quadtreenode viewdata cellborder view heightcull trace mipmaps
     )
 
 add_component_dir (loadinglistener

@@ -13,6 +13,7 @@
 
 #include "compositemaprenderer.hpp"
 #include "material.hpp"
+#include "mipmaps.hpp"
 #include "storage.hpp"
 #include "terraindrawable.hpp"
 #include "texturemanager.hpp"
@@ -194,6 +195,7 @@ namespace Terrain
         std::vector<osg::ref_ptr<osg::Texture2D>> blendmapTextures;
         for (std::vector<osg::ref_ptr<osg::Image>>::const_iterator it = blendmaps.begin(); it != blendmaps.end(); ++it)
         {
+            generateMipmaps(**it);
             osg::ref_ptr<osg::Texture2D> texture(new osg::Texture2D);
             texture->setImage(*it);
             texture->setWrap(osg::Texture::WRAP_S, osg::Texture::CLAMP_TO_EDGE);
