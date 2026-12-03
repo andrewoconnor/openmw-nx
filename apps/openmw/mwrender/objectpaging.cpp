@@ -38,6 +38,7 @@
 #include <components/sceneutil/riggeometryosgaextension.hpp>
 #include <components/sceneutil/util.hpp>
 #include <components/settings/values.hpp>
+#include <components/terrain/trace.hpp>
 #include <components/vfs/manager.hpp>
 
 #include "apps/openmw/mwbase/environment.hpp"
@@ -125,8 +126,14 @@ namespace MWRender
             return static_cast<osg::Node*>(obj.get());
 
         const unsigned char lod = static_cast<unsigned char>(lodFlags >> (4 * 4));
+        const std::int64_t traceStart = Terrain::Trace::enabled() ? Terrain::Trace::now() : 0;
         osg::ref_ptr<osg::Node> node = createChunk(size, center, activeGrid, viewPoint, compile, lod);
         mCache->addEntryToObjectCache(id, node.get());
+        if (Terrain::Trace::enabled())
+            Terrain::Trace::record(Terrain::Trace::Event::Build, traceStart, 0, 1,
+                { center.x(), center.y(), size, static_cast<float>(lod), static_cast<float>(lodFlags),
+                    activeGrid ? 1.f : 0.f, compile ? 1.f : 0.f,
+                    static_cast<float>(Terrain::Trace::now() - traceStart) / 1e6f, 0.f });
         return node;
     }
 

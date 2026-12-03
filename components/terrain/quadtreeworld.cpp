@@ -5,7 +5,10 @@
 #include <osg/ShapeDrawable>
 #include <osgUtil/CullVisitor>
 
+#include <algorithm>
+#include <array>
 #include <limits>
+#include <string>
 
 #include <components/esm/util.hpp>
 #include <components/loadinglistener/reporter.hpp>
@@ -20,6 +23,7 @@
 #include "quadtreenode.hpp"
 #include "storage.hpp"
 #include "terraindrawable.hpp"
+#include "trace.hpp"
 #include "viewdata.hpp"
 
 namespace
@@ -30,6 +34,20 @@ namespace
         while (n >>= 1)
             ++targetlevel;
         return targetlevel;
+    }
+
+    float traceCameraClass(const osg::Object* viewer)
+    {
+        if (viewer == nullptr)
+            return 4.f;
+        const std::string& name = viewer->getName();
+        if (name == "ReflectionCamera")
+            return 1.f;
+        if (name == "RefractionCamera")
+            return 2.f;
+        if (name == "ShadowCamera")
+            return 3.f;
+        return 0.f;
     }
 
 }
@@ -394,14 +412,27 @@ namespace Terrain
             bool activeGrid = (center.x() > gridbounds.x() && center.y() > gridbounds.y() && center.x() < gridbounds.z()
                 && center.y() < gridbounds.w());
 
+            const bool trace = Trace::enabled();
+            const std::int64_t traceStart = trace ? Trace::now() : 0;
+            std::array<float, 3> traceTimes{};
+            std::size_t traceIndex = 0;
             for (QuadTreeWorld::ChunkManager* m : mChunkManagers)
             {
+                const std::int64_t chunkStart = trace ? Trace::now() : 0;
                 osg::ref_ptr<osg::Node> n = m->getChunk(entry.mNode->getSize(), entry.mNode->getCenter(),
                     static_cast<unsigned char>(DefaultLodCallback::getNativeLodLevel(entry.mNode, mMinSize)),
                     entry.mLodFlags, activeGrid, vd->getViewPoint(), compile);
+                if (trace)
+                    traceTimes[std::min(traceIndex++, traceTimes.size() - 1)]
+                        += static_cast<float>(Trace::now() - chunkStart) / 1e6f;
                 if (n)
                     pat->addChild(n);
             }
+            if (trace)
+                Trace::record(Trace::Event::Use, traceStart, compile ? 0 : mTraceFrame,
+                    reinterpret_cast<std::uintptr_t>(vd),
+                    { center.x(), center.y(), entry.mNode->getSize(), static_cast<float>(entry.mLodFlags),
+                        activeGrid ? 1.f : 0.f, traceTimes[0], traceTimes[1], traceTimes[2], compile ? 1.f : 0.f });
             entry.mRenderingNode = pat;
         }
     }
@@ -480,12 +511,18 @@ namespace Terrain
         bool needsUpdate = true;
         osg::Vec3f viewPoint = viewer ? nv.getViewPoint() : nv.getEyePoint();
         ViewData* vd = mViewDataMap->getViewData(viewer, viewPoint, mActiveGrid, needsUpdate);
+        mTraceFrame = nv.getFrameStamp() ? nv.getFrameStamp()->getFrameNumber() : 0;
         if (needsUpdate)
         {
+            const std::int64_t traceStart = Trace::enabled() ? Trace::now() : 0;
             vd->reset();
             DefaultLodCallback lodCallback(
                 mLodFactor, mMinSize, mViewDistance, mActiveGrid, ESM::getCellSize(mWorldspace));
             mRootNode->traverseNodes(vd, viewPoint, &lodCallback);
+            if (Trace::enabled())
+                Trace::record(Trace::Event::ViewUpdate, traceStart, mTraceFrame, reinterpret_cast<std::uintptr_t>(vd),
+                    { viewPoint.x(), viewPoint.y(), viewPoint.z(), static_cast<float>(vd->getNumEntries()),
+                        traceCameraClass(viewer), vd->hasChanged() ? 1.f : 0.f, 0.f, 0.f, 0.f });
         }
 
         const float cellWorldSize = static_cast<float>(ESM::getCellSize(mWorldspace));

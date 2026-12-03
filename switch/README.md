@@ -150,6 +150,14 @@ The homebrew menu can't pass environment variables, so OpenMW reads them from an
     OPENMW_SWITCH_PROFILE=/switch/openmw/profile.bin
     OPENMW_SWITCH_PROFILE_THREADS=all
 
+    # Record terrain preload requests, chunk builds and the chunks each view first draws, to be read on a
+    # PC with scripts/analyze-terrain-trace.py from the openmw-nx2 repository.
+    OPENMW_TERRAIN_TRACE=/switch/openmw/terrain-trace.csv
+
+    # Also preload terrain from the third-person camera position, rounded to a 128-unit grid: "floor"
+    # rounds down, as upstream does for a detached camera, and "nearest" rounds to the nearest point.
+    OPENMW_TERRAIN_PRELOAD_CAMERA=nearest
+
     # Frames per second at 120 Hz and at 60 Hz, and whether to allow VRR, for nwindowSetFrameRates.
     # 0 presents every refresh. 0,60,1 is the default. An empty value presents once every 1/60 s.
     OPENMW_SWITCH_FRAME_RATES=0,60,1

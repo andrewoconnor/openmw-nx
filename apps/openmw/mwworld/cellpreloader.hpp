@@ -129,6 +129,8 @@ namespace MWWorld
 
         std::vector<PositionCellGrid> mLoadedTerrainPositions;
         double mLoadedTerrainTimestamp;
+        std::uint64_t mTerrainPreloadRequests = 0;
+        bool mTerrainPreloadDeferralTraced = false;
         std::size_t mEvicted = 0;
         std::size_t mAdded = 0;
         std::size_t mExpired = 0;

@@ -62,6 +62,8 @@
 #include <components/settings/shadermanager.hpp>
 #include <components/settings/values.hpp>
 
+#include <components/terrain/trace.hpp>
+
 #include "mwinput/inputmanagerimp.hpp"
 
 #include "mwgui/windowmanagerimp.hpp"
@@ -1038,6 +1040,8 @@ void OMW::Engine::go()
 
     mEnvironment.setFrameRateLimit(Settings::video().mFramerateLimit);
 
+    Terrain::Trace::start();
+
     prepareEngine();
 
 #ifdef _WIN32
@@ -1178,6 +1182,7 @@ void OMW::Engine::go()
     if (stats)
         statsBuffer.write();
 #endif
+    Terrain::Trace::write();
 
     mLuaWorker->join();
 

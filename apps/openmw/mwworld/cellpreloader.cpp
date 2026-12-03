@@ -19,6 +19,7 @@
 #include <components/resource/keyframemanager.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
+#include <components/terrain/trace.hpp>
 #include <components/terrain/view.hpp>
 #include <components/terrain/world.hpp>
 #include <components/vfs/manager.hpp>
@@ -47,6 +48,16 @@ namespace MWWorld
         {
             const auto predicate = [&](const PositionCellGrid& v) { return contains(container, v, tolerance); };
             return std::ranges::all_of(contained, predicate);
+        }
+
+        Terrain::Trace::Values tracePositions(std::span<const PositionCellGrid> positions)
+        {
+            Terrain::Trace::Values values{};
+            values[0] = static_cast<float>(positions.size());
+            for (std::size_t i = 0; i < positions.size() && i < 2; ++i)
+                for (std::size_t j = 0; j < 3; ++j)
+                    values[1 + 3 * i + j] = positions[i].mPosition[j];
+            return values;
         }
     }
 
@@ -170,11 +181,12 @@ namespace MWWorld
     {
     public:
         explicit TerrainPreloadItem(const std::vector<osg::ref_ptr<Terrain::View>>& views, Terrain::World* world,
-            std::span<const PositionCellGrid> preloadPositions)
+            std::span<const PositionCellGrid> preloadPositions, std::uint64_t traceId)
             : mAbort(false)
             , mTerrainViews(views)
             , mWorld(world)
             , mPreloadPositions(preloadPositions.begin(), preloadPositions.end())
+            , mTraceId(traceId)
         {
         }
 
@@ -182,9 +194,15 @@ namespace MWWorld
         {
             for (unsigned int i = 0; i < mTerrainViews.size() && i < mPreloadPositions.size() && !mAbort; ++i)
             {
+                const osg::Vec3f& position = mPreloadPositions[i].mPosition;
+                if (Terrain::Trace::enabled())
+                    Terrain::Trace::record(Terrain::Trace::Event::PreloadBegin, Terrain::Trace::now(), 0, mTraceId,
+                        { static_cast<float>(i), position.x(), position.y(), position.z(), 0.f, 0.f, 0.f, 0.f, 0.f });
                 mTerrainViews[i]->reset();
-                mWorld->preload(mTerrainViews[i], mPreloadPositions[i].mPosition, mPreloadPositions[i].mCellBounds,
-                    mAbort, mLoadingReporter);
+                mWorld->preload(mTerrainViews[i], position, mPreloadPositions[i].mCellBounds, mAbort, mLoadingReporter);
+                if (Terrain::Trace::enabled())
+                    Terrain::Trace::record(Terrain::Trace::Event::PreloadEnd, Terrain::Trace::now(), 0, mTraceId,
+                        { static_cast<float>(i), mAbort ? 1.f : 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f });
             }
             mLoadingReporter.complete();
         }
@@ -198,6 +216,7 @@ namespace MWWorld
         std::vector<osg::ref_ptr<Terrain::View>> mTerrainViews;
         Terrain::World* mWorld;
         std::vector<PositionCellGrid> mPreloadPositions;
+        std::uint64_t mTraceId;
         Loading::Reporter mLoadingReporter;
     };
 
@@ -398,6 +417,12 @@ namespace MWWorld
             return;
         if (mTerrainPreloadItem && !mTerrainPreloadItem->isDone())
         {
+            if (Terrain::Trace::enabled() && !mTerrainPreloadDeferralTraced)
+            {
+                Terrain::Trace::record(Terrain::Trace::Event::Deferred, Terrain::Trace::now(), 0,
+                    mTerrainPreloadRequests, tracePositions(positions));
+                mTerrainPreloadDeferralTraced = true;
+            }
             const bool sameGrids = std::ranges::equal(mTerrainPreloadPositions, positions,
                 [](const PositionCellGrid& l, const PositionCellGrid& r) { return l.mCellBounds == r.mCellBounds; });
             if (!sameGrids)
@@ -421,7 +446,13 @@ namespace MWWorld
             mTerrainPreloadPositions.assign(positions.begin(), positions.end());
             if (!positions.empty())
             {
-                mTerrainPreloadItem = new TerrainPreloadItem(mTerrainViews, mTerrain, positions);
+                ++mTerrainPreloadRequests;
+                mTerrainPreloadDeferralTraced = false;
+                if (Terrain::Trace::enabled())
+                    Terrain::Trace::record(Terrain::Trace::Event::Request, Terrain::Trace::now(), 0,
+                        mTerrainPreloadRequests, tracePositions(positions));
+                mTerrainPreloadItem
+                    = new TerrainPreloadItem(mTerrainViews, mTerrain, positions, mTerrainPreloadRequests);
                 mWorkQueue->addWorkItem(mTerrainPreloadItem);
             }
         }

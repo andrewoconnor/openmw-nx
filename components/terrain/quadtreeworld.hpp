@@ -105,6 +105,7 @@ namespace Terrain
         float mViewDistance;
         float mMinSize;
         bool mDebugTerrainChunks;
+        unsigned int mTraceFrame = 0;
         std::unique_ptr<DebugChunkManager> mDebugChunkManager;
     };
 

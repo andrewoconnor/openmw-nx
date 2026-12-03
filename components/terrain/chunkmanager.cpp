@@ -16,6 +16,7 @@
 #include "storage.hpp"
 #include "terraindrawable.hpp"
 #include "texturemanager.hpp"
+#include "trace.hpp"
 
 namespace Terrain
 {
@@ -74,8 +75,14 @@ namespace Terrain
         if (pair.has_value() && templateKey == TemplateKey{ .mCenter = pair->first.mCenter, .mLod = pair->first.mLod })
             templateGeometry = static_cast<const TerrainDrawable*>(pair->second.get());
 
+        const std::int64_t traceStart = Trace::enabled() ? Trace::now() : 0;
         osg::ref_ptr<osg::Node> node = createChunk(size, center, lod, lodFlags, compile, templateGeometry);
         mCache->addEntryToObjectCache(key, node.get());
+        if (Trace::enabled())
+            Trace::record(Trace::Event::Build, traceStart, 0, 0,
+                { center.x(), center.y(), size, static_cast<float>(lod), static_cast<float>(lodFlags),
+                    activeGrid ? 1.f : 0.f, compile ? 1.f : 0.f, static_cast<float>(Trace::now() - traceStart) / 1e6f,
+                    0.f });
         return node;
     }
 

@@ -102,11 +102,14 @@ namespace MWWorld
         bool mPreloadDoors;
         bool mPreloadFastTravel;
         float mPredictionTime;
+        std::optional<TerrainPreloadSnap> mThirdPersonTerrainPreload;
         float mLowestPoint;
 
         int mHalfGridSize = Constants::CellGridRadius;
 
         osg::Vec3f mLastPlayerPos;
+        osg::Vec3f mLastTracedPlayerPos;
+        osg::Vec3f mLastTracedCameraPos;
 
         std::vector<ESM::RefNum> mPagedRefs;
 
