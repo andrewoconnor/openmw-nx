@@ -71,6 +71,12 @@ namespace DetourNavigator
             return nextJobId.fetch_add(1);
         }
 
+        bool isDbCacheable(const RecastMesh& recastMesh)
+        {
+            const auto& sources = recastMesh.getMeshSources();
+            return std::all_of(sources.begin(), sources.end(), [](const MeshSource& v) { return v.mDbCacheable; });
+        }
+
         bool isWritingDbJob(const Job& job)
         {
             return job.mGeneratedNavMeshData != nullptr;
@@ -985,6 +991,12 @@ namespace DetourNavigator
 
         Log(Debug::Debug) << "Processing db read job " << job->mId;
 
+        if (!isDbCacheable(*job->mRecastMesh))
+        {
+            Log(Debug::Debug) << "Recast mesh has objects that the db can't describe for job " << job->mId;
+            return;
+        }
+
         if (job->mInput.empty())
         {
             Log(Debug::Debug) << "Serializing input for job " << job->mId;
@@ -1036,6 +1048,12 @@ namespace DetourNavigator
         }
 
         Log(Debug::Debug) << "Processing db write job " << job->mId;
+
+        if (!isDbCacheable(*job->mRecastMesh))
+        {
+            Log(Debug::Debug) << "Ignored db write job with objects that the db can't describe " << job->mId;
+            return;
+        }
 
         if (job->mInput.empty())
         {

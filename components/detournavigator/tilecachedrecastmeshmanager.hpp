@@ -54,6 +54,9 @@ namespace DetourNavigator
 
         bool updateObject(ObjectId id, const btTransform& transform, AreaType areaType, const UpdateGuard* guard);
 
+        bool updateObject(ObjectId id, const ObjectTransform& objectTransform, const btTransform& transform,
+            AreaType areaType, const UpdateGuard* guard);
+
         void removeObject(ObjectId id, const UpdateGuard* guard);
 
         void addWater(const osg::Vec2i& cellPosition, int cellSize, float level, const UpdateGuard* guard);
@@ -98,6 +101,7 @@ namespace DetourNavigator
             std::size_t mRevision = 0;
             std::optional<Report> mLastNavMeshReportedChange;
             std::optional<Report> mLastNavMeshReport;
+            ObjectTransform mObservedObjectTransform;
         };
 
         struct WaterData
@@ -163,6 +167,9 @@ namespace DetourNavigator
         inline std::shared_ptr<RecastMesh> makeMesh(const TilePosition& tilePosition) const;
 
         inline void addChangedTiles(const std::optional<TilesPositionsRange>& range, ChangeType changeType);
+
+        bool updateObject(ObjectId id, const ObjectTransform* objectTransform, const btTransform& transform,
+            AreaType areaType, const UpdateGuard* guard);
     };
 }
 

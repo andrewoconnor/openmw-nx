@@ -55,6 +55,11 @@ namespace DetourNavigator
             const std::optional<std::unique_lock<Mutex>> mImpl;
         };
 
+        bool isEqual(const ObjectTransform& lhs, const ObjectTransform& rhs)
+        {
+            return tie(lhs) == tie(rhs);
+        }
+
         TilesPositionsRange getIndexRange(const auto& index)
         {
             const auto bounds = index.bounds();
@@ -81,8 +86,7 @@ namespace DetourNavigator
         {
             for (const auto& [id, data] : mObjects)
             {
-                const TilesPositionsRange objectRange
-                    = makeTilesPositionsRange(data->mObject.getShape(), data->mObject.getTransform(), mSettings);
+                const TilesPositionsRange& objectRange = data->mRange;
 
                 getTilesPositions(getIntersection(mRange, objectRange), [&](const TilePosition& v) {
                     if (!isInTilesPositionsRange(range, v))
@@ -177,6 +181,7 @@ namespace DetourNavigator
                               .mRevision = revision,
                               .mLastNavMeshReportedChange = {},
                               .mLastNavMeshReport = {},
+                              .mObservedObjectTransform = shape.getObjectTransform(),
                           }))
                       ->second.get();
             assert(range.mBegin != range.mEnd);
@@ -191,6 +196,18 @@ namespace DetourNavigator
     bool TileCachedRecastMeshManager::updateObject(
         ObjectId id, const btTransform& transform, const AreaType areaType, const UpdateGuard* guard)
     {
+        return updateObject(id, nullptr, transform, areaType, guard);
+    }
+
+    bool TileCachedRecastMeshManager::updateObject(ObjectId id, const ObjectTransform& objectTransform,
+        const btTransform& transform, const AreaType areaType, const UpdateGuard* guard)
+    {
+        return updateObject(id, &objectTransform, transform, areaType, guard);
+    }
+
+    bool TileCachedRecastMeshManager::updateObject(ObjectId id, const ObjectTransform* objectTransform,
+        const btTransform& transform, const AreaType areaType, const UpdateGuard* guard)
+    {
         TilesPositionsRange newRange;
         TilesPositionsRange oldRange;
         {
@@ -198,7 +215,14 @@ namespace DetourNavigator
             const auto it = mObjects.find(id);
             if (it == mObjects.end())
                 return false;
-            if (!it->second->mObject.update(transform, areaType))
+            ObjectData& data = *it->second;
+            bool changed = data.mObject.update(transform, areaType);
+            if (objectTransform != nullptr && !isEqual(*objectTransform, data.mObservedObjectTransform))
+            {
+                data.mObservedObjectTransform = *objectTransform;
+                changed = true;
+            }
+            if (!changed)
                 return false;
             const std::size_t lastChangeRevision = it->second->mLastNavMeshReportedChange.has_value()
                 ? it->second->mLastNavMeshReportedChange->mRevision
@@ -206,6 +230,7 @@ namespace DetourNavigator
             const btCollisionShape& shape = it->second->mObject.getShape();
             if (!it->second->mAabb.update(lastChangeRevision, BulletHelpers::getAabb(shape, transform)))
                 return false;
+            data.mObject.commit(data.mObservedObjectTransform);
             newRange = makeTilesPositionsRange(shape, transform, mSettings);
             oldRange = it->second->mRange;
             if (newRange != oldRange)
@@ -491,9 +516,7 @@ namespace DetourNavigator
     std::shared_ptr<RecastMesh> TileCachedRecastMeshManager::makeMesh(const TilePosition& tilePosition) const
     {
         RecastMeshBuilder builder(makeRealTileBoundsWithBorder(mSettings, tilePosition));
-        using Object = std::tuple<osg::ref_ptr<const Resource::BulletShapeInstance>, ObjectTransform,
-            std::reference_wrapper<const btCollisionShape>, btTransform, AreaType>;
-        std::vector<Object> objects;
+        std::vector<std::shared_ptr<const RecastMeshObjectSnapshot>> objects;
         Version version;
         bool hasInput = false;
         {
@@ -513,9 +536,7 @@ namespace DetourNavigator
             objects.reserve(mObjects.size());
             for (auto it = mObjectIndex.qbegin(makeIndexQuery(tilePosition)); it != mObjectIndex.qend(); ++it)
             {
-                const auto& object = it->second->mObject;
-                objects.emplace_back(object.getInstance(), object.getObjectTransform(), object.getShape(),
-                    object.getTransform(), object.getAreaType());
+                objects.push_back(it->second->mObject.getCommitted());
                 hasInput = true;
             }
             if (hasInput)
@@ -532,8 +553,8 @@ namespace DetourNavigator
         }
         if (!hasInput)
             return nullptr;
-        for (const auto& [instance, objectTransform, shape, transform, areaType] : objects)
-            builder.addObject(shape, transform, areaType, instance->getSource(), objectTransform);
+        for (const auto& object : objects)
+            builder.addObject(*object);
         return std::move(builder).create(version);
     }
 

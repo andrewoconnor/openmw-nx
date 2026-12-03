@@ -16,6 +16,7 @@
 #include <vector>
 
 class btBoxShape;
+class btBvhTriangleMeshShape;
 class btCollisionShape;
 class btCompoundShape;
 class btConcaveShape;
@@ -24,6 +25,8 @@ class btTriangleCallback;
 
 namespace DetourNavigator
 {
+    class RecastMeshObjectSnapshot;
+
     struct RecastMeshTriangle
     {
         AreaType mAreaType;
@@ -51,6 +54,8 @@ namespace DetourNavigator
 
         void addObject(const btBoxShape& shape, const btTransform& transform, const AreaType areaType);
 
+        void addObject(const RecastMeshObjectSnapshot& object);
+
         void addWater(const osg::Vec2i& cellPosition, const Water& water);
 
         void addHeightfield(const osg::Vec2i& cellPosition, int cellSize, float height);
@@ -74,6 +79,11 @@ namespace DetourNavigator
 
         void addObject(
             const btHeightfieldTerrainShape& shape, const btTransform& transform, btTriangleCallback&& callback);
+
+        void addScaledTriangleMesh(const btBvhTriangleMeshShape& shape, const btVector3& scaling,
+            const btTransform& transform, const AreaType areaType);
+
+        void addBox(const btVector3& halfExtents, const btTransform& transform, const AreaType areaType);
     };
 
     Mesh makeMesh(std::vector<RecastMeshTriangle>&& triangles, const osg::Vec3f& shift = osg::Vec3f());

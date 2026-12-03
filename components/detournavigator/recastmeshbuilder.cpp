@@ -1,5 +1,6 @@
 #include "recastmeshbuilder.hpp"
 #include "exceptions.hpp"
+#include "recastmeshobject.hpp"
 
 #include <components/bullethelpers/heightfield.hpp>
 #include <components/bullethelpers/processtrianglecallback.hpp>
@@ -7,6 +8,7 @@
 #include <components/misc/convert.hpp>
 
 #include <BulletCollision/CollisionShapes/btBoxShape.h>
+#include <BulletCollision/CollisionShapes/btBvhTriangleMeshShape.h>
 #include <BulletCollision/CollisionShapes/btCompoundShape.h>
 #include <BulletCollision/CollisionShapes/btConcaveShape.h>
 #include <BulletCollision/CollisionShapes/btHeightfieldTerrainShape.h>
@@ -17,6 +19,7 @@
 #include <array>
 #include <cassert>
 #include <cmath>
+#include <limits>
 #include <sstream>
 #include <vector>
 
@@ -188,6 +191,60 @@ namespace DetourNavigator
 
     void RecastMeshBuilder::addObject(const btBoxShape& shape, const btTransform& transform, const AreaType areaType)
     {
+        addBox(shape.getHalfExtentsWithMargin(), transform, areaType);
+    }
+
+    void RecastMeshBuilder::addObject(const RecastMeshObjectSnapshot& object)
+    {
+        for (const RecastMeshObjectLeaf& leaf : object.getLeaves())
+        {
+            switch (leaf.mType)
+            {
+                case RecastMeshObjectLeaf::Type::ScaledTriangleMesh:
+                    addScaledTriangleMesh(static_cast<const btBvhTriangleMeshShape&>(*leaf.mShape), leaf.mScaling,
+                        leaf.mTransform, object.getAreaType());
+                    break;
+                case RecastMeshObjectLeaf::Type::Box:
+                    addBox(leaf.mBoxHalfExtents, leaf.mTransform, object.getAreaType());
+                    break;
+                case RecastMeshObjectLeaf::Type::Shape:
+                    addObject(*leaf.mShape, leaf.mTransform, object.getAreaType());
+                    break;
+            }
+        }
+        mSources.push_back(MeshSource{ object.getInstance()->getSource(), object.getObjectTransform(),
+            object.getAreaType(), object.isDbCacheable() });
+    }
+
+    void RecastMeshBuilder::addScaledTriangleMesh(const btBvhTriangleMeshShape& shape, const btVector3& scaling,
+        const btTransform& transform, const AreaType areaType)
+    {
+        btVector3 aabbMin;
+        btVector3 aabbMax;
+
+        shape.getAabb(btTransform::getIdentity(), aabbMin, aabbMax);
+
+        const btVector3 boundsMin(mBounds.mMin.x(), mBounds.mMin.y(),
+            -std::numeric_limits<btScalar>::max() * std::numeric_limits<btScalar>::epsilon());
+        const btVector3 boundsMax(mBounds.mMax.x(), mBounds.mMax.y(),
+            std::numeric_limits<btScalar>::max() * std::numeric_limits<btScalar>::epsilon());
+
+        auto wrapper = makeProcessTriangleCallback([&](btVector3* triangle, int, int) {
+            std::array<btVector3, 3> transformed;
+            for (std::size_t i = 0; i < 3; ++i)
+                transformed[i] = transform(triangle[i] * scaling);
+            if (!TestTriangleAgainstAabb2(transformed.data(), boundsMin, boundsMax))
+                return;
+            RecastMeshTriangle recastMeshTriangle = makeRecastMeshTriangle(transformed.data(), areaType);
+            std::reverse(recastMeshTriangle.mVertices.begin(), recastMeshTriangle.mVertices.end());
+            mTriangles.emplace_back(recastMeshTriangle);
+        });
+
+        shape.processAllTriangles(&wrapper, aabbMin, aabbMax);
+    }
+
+    void RecastMeshBuilder::addBox(const btVector3& halfExtents, const btTransform& transform, const AreaType areaType)
+    {
         constexpr std::array<int, 36> indices{ {
             0, 2, 3, // triangle 0
             3, 1, 0, // triangle 1
@@ -208,8 +265,10 @@ namespace DetourNavigator
             std::array<btVector3, 3> vertices;
             for (std::size_t j = 0; j < 3; ++j)
             {
-                btVector3 position;
-                shape.getVertex(indices[i + j], position);
+                const int index = indices[i + j];
+                const btVector3 position(halfExtents.x() * (1 - (index & 1)) - halfExtents.x() * (index & 1),
+                    halfExtents.y() * (1 - ((index & 2) >> 1)) - halfExtents.y() * ((index & 2) >> 1),
+                    halfExtents.z() * (1 - ((index & 4) >> 2)) - halfExtents.z() * ((index & 4) >> 2));
                 vertices[j] = transform(position);
             }
             mTriangles.emplace_back(makeRecastMeshTriangle(vertices.data(), areaType));

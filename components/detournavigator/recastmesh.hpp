@@ -122,6 +122,7 @@ namespace DetourNavigator
         osg::ref_ptr<const Resource::BulletShape> mShape;
         ObjectTransform mObjectTransform;
         AreaType mAreaType;
+        bool mDbCacheable = true;
     };
 
     class RecastMesh

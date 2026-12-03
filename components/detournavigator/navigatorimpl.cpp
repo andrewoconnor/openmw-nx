@@ -79,11 +79,11 @@ namespace DetourNavigator
     void NavigatorImpl::updateObject(
         const ObjectId id, const ObjectShapes& shapes, const btTransform& transform, const UpdateGuard* guard)
     {
-        mNavMeshManager.updateObject(id, transform, AreaType_ground, guard);
+        mNavMeshManager.updateObject(id, shapes.mTransform, transform, AreaType_ground, guard);
         if (const btCollisionShape* const avoidShape = shapes.mShapeInstance->mAvoidCollisionShape.get())
         {
             const ObjectId avoidId(avoidShape);
-            if (mNavMeshManager.updateObject(avoidId, transform, AreaType_null, guard))
+            if (mNavMeshManager.updateObject(avoidId, shapes.mTransform, transform, AreaType_null, guard))
                 updateAvoidShapeId(id, avoidId, guard);
         }
     }
