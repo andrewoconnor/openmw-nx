@@ -445,6 +445,8 @@ namespace DetourNavigator
         result.mCache = mNavMeshTilesCache.getStats();
         result.mDbGetTileHits = mDbGetTileHits.load(std::memory_order_relaxed);
         result.mPosted = mPostedCount.load(std::memory_order_relaxed);
+        result.mChangedTiles = mChangedTileCount.load(std::memory_order_relaxed);
+        result.mUnchangedTiles = mUnchangedTileCount.load(std::memory_order_relaxed);
         return result;
     }
 
@@ -670,7 +672,13 @@ namespace DetourNavigator
         const GuardedNavMeshCacheItem& navMeshCacheItem, const RecastMesh& recastMesh)
     {
         const Version navMeshVersion = navMeshCacheItem.lockConst()->getVersion();
-        mRecastMeshManager.get().reportNavMeshChange(job.mChangedTile, recastMesh.getVersion(), navMeshVersion);
+        const bool tileChanged = status != UpdateNavMeshStatus::ignored;
+        mRecastMeshManager.get().reportNavMeshChange(
+            job.mChangedTile, recastMesh.getVersion(), navMeshVersion, tileChanged);
+        if (tileChanged)
+            ++mChangedTileCount;
+        else
+            ++mUnchangedTileCount;
 
         if (status == UpdateNavMeshStatus::removed || status == UpdateNavMeshStatus::lost)
         {

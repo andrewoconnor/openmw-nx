@@ -15,6 +15,8 @@ namespace DetourNavigator
             out.setAttribute(frameNumber, "NavMesh Pushed", static_cast<double>(stats.mPushed));
             out.setAttribute(frameNumber, "NavMesh Processing", static_cast<double>(stats.mProcessing));
             out.setAttribute(frameNumber, "NavMesh Posted", static_cast<double>(stats.mPosted));
+            out.setAttribute(frameNumber, "NavMesh Changed Tiles", static_cast<double>(stats.mChangedTiles));
+            out.setAttribute(frameNumber, "NavMesh Unchanged Tiles", static_cast<double>(stats.mUnchangedTiles));
 
             if (stats.mDb.has_value())
             {

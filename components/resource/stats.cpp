@@ -112,6 +112,8 @@ namespace Resource
                 "NavMesh Pushed",
                 "NavMesh Processing",
                 "NavMesh Posted",
+                "NavMesh Changed Tiles",
+                "NavMesh Unchanged Tiles",
                 "NavMesh DbJobs Write",
                 "NavMesh DbJobs Read",
                 "NavMesh DbCache Get",

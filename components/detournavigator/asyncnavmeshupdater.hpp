@@ -233,6 +233,8 @@ namespace DetourNavigator
         std::unique_ptr<DbWorker> mDbWorker;
         std::atomic_size_t mDbGetTileHits{ 0 };
         std::atomic_size_t mPostedCount{ 0 };
+        std::atomic_size_t mChangedTileCount{ 0 };
+        std::atomic_size_t mUnchangedTileCount{ 0 };
 
         void process() noexcept;
 

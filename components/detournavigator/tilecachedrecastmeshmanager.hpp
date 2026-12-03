@@ -73,7 +73,8 @@ namespace DetourNavigator
 
         std::size_t getRevision() const { return mRevision; }
 
-        void reportNavMeshChange(const TilePosition& tilePosition, Version recastMeshVersion, Version navMeshVersion);
+        void reportNavMeshChange(
+            const TilePosition& tilePosition, Version recastMeshVersion, Version navMeshVersion, bool tileChanged);
 
         void addChangedTile(const TilePosition& tilePosition, ChangeType changeType);
 

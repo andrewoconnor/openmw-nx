@@ -401,7 +401,7 @@ namespace DetourNavigator
     }
 
     void TileCachedRecastMeshManager::reportNavMeshChange(
-        const TilePosition& tilePosition, Version recastMeshVersion, Version navMeshVersion)
+        const TilePosition& tilePosition, Version recastMeshVersion, Version navMeshVersion, bool tileChanged)
     {
         const std::lock_guard lock(mMutex);
         for (auto it = mObjectIndex.qbegin(makeIndexQuery(tilePosition)); it != mObjectIndex.qend(); ++it)
@@ -413,7 +413,9 @@ namespace DetourNavigator
                 continue;
             object.mLastNavMeshReport = { recastMeshVersion.mRevision, navMeshVersion };
             if (!object.mLastNavMeshReportedChange.has_value()
-                || object.mLastNavMeshReportedChange->mNavMeshVersion < object.mLastNavMeshReport->mNavMeshVersion)
+                || (tileChanged
+                    && object.mLastNavMeshReportedChange->mNavMeshVersion
+                        < object.mLastNavMeshReport->mNavMeshVersion))
                 object.mLastNavMeshReportedChange = object.mLastNavMeshReport;
         }
     }
