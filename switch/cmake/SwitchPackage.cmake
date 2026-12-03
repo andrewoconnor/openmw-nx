@@ -56,6 +56,8 @@ set(_setting_overrides
     "maximum shadow map distance=4096"
     "shadow map resolution=2048"
     "shadow update interval=2"
+    "buffer cache min=144"
+    "buffer cache max=160"
 )
 file(READ "${OpenMW_SOURCE_DIR}/files/settings-default.cfg" _settings)
 foreach(_override IN LISTS _setting_overrides)

@@ -1064,6 +1064,7 @@ namespace MWSound
 
         if (data.empty())
         {
+            ++mFailedLoads;
             // If we failed to get any usable audio, substitute with silence.
             format = AL_FORMAT_MONO8;
             srate = 8000;
