@@ -117,7 +117,7 @@ OpenMW writes to these places inside its own folder on the SD card:
 
 - `config/`, `saves/`, `screenshots/` and `cache/`. The graphics driver's shader cache is in
   `cache/shader-cache`.
-- `profile.bin` and `osg_stats.txt`, the profiling files described below.
+- `profile.bin`, `osg_stats.txt` and `terrain-trace.csv`, the profiling files described below.
 
 Outside its folder, it writes one file: `sdmc:/config/ouncevk/profile.log`, the graphics driver's
 profile log. The driver only writes it when `sdmc:/config/ouncevk/profile-log.txt` exists.
