@@ -58,6 +58,12 @@ namespace Settings
         SettingValue<bool> mEnableRecastMeshRender{ mIndex, "Navigator", "enable recast mesh render" };
         SettingValue<int> mMaxTilesNumber{ mIndex, "Navigator", "max tiles number", makeMaxSanitizerInt(0) };
         SettingValue<int> mMinUpdateIntervalMs{ mIndex, "Navigator", "min update interval ms", makeMaxSanitizerInt(0) };
+        SettingValue<float> mMovingObjectThreshold{ mIndex, "Navigator", "moving object threshold",
+            makeMaxSanitizerFloat(0) };
+        SettingValue<int> mMovingObjectTimeToStationaryMs{ mIndex, "Navigator", "moving object time to stationary ms",
+            makeMaxSanitizerInt(0) };
+        SettingValue<int> mMovingObjectMaxCommitIntervalMs{ mIndex, "Navigator",
+            "moving object max commit interval ms", makeMaxSanitizerInt(0) };
         SettingValue<int> mWaitUntilMinDistanceToPlayer{ mIndex, "Navigator", "wait until min distance to player",
             makeMaxSanitizerInt(0) };
         SettingValue<bool> mEnableNavMeshDiskCache{ mIndex, "Navigator", "enable nav mesh disk cache" };

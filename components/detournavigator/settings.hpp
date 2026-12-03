@@ -36,6 +36,13 @@ namespace DetourNavigator
         std::size_t mMaxSmoothPathSize = 0;
     };
 
+    struct MovingObjectSettings
+    {
+        float mThreshold = 0;
+        std::chrono::milliseconds mTimeToStationary{ 0 };
+        std::chrono::milliseconds mMaxCommitInterval{ 0 };
+    };
+
     struct Settings
     {
         bool mEnableWriteRecastMeshToFile = false;
@@ -53,6 +60,7 @@ namespace DetourNavigator
         std::string mRecastMeshPathPrefix;
         std::string mNavMeshPathPrefix;
         std::chrono::milliseconds mMinUpdateInterval;
+        MovingObjectSettings mMovingObjects;
         std::uint64_t mMaxDbFileSize = 0;
     };
 

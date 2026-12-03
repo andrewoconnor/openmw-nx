@@ -127,6 +127,11 @@ namespace Resource
                 "NavMesh Recast Objects",
                 "NavMesh Recast Heightfields",
                 "NavMesh Recast Water",
+                "NavMesh Recast Moving Objects",
+                "NavMesh Recast Commits",
+                "NavMesh Recast Stationary Commits",
+                "NavMesh Recast Forced Commits",
+                "NavMesh Recast Subthreshold Moves",
             };
 
             std::vector<std::string> statNames;

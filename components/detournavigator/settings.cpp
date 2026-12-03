@@ -103,6 +103,11 @@ namespace DetourNavigator
         result.mEnableRecastMeshFileNameRevision = ::Settings::navigator().mEnableRecastMeshFileNameRevision;
         result.mEnableNavMeshFileNameRevision = ::Settings::navigator().mEnableNavMeshFileNameRevision;
         result.mMinUpdateInterval = std::chrono::milliseconds(::Settings::navigator().mMinUpdateIntervalMs);
+        result.mMovingObjects.mThreshold = ::Settings::navigator().mMovingObjectThreshold;
+        result.mMovingObjects.mTimeToStationary
+            = std::chrono::milliseconds(::Settings::navigator().mMovingObjectTimeToStationaryMs);
+        result.mMovingObjects.mMaxCommitInterval
+            = std::chrono::milliseconds(::Settings::navigator().mMovingObjectMaxCommitIntervalMs);
         result.mEnableNavMeshDiskCache = ::Settings::navigator().mEnableNavMeshDiskCache;
         result.mWriteToNavMeshDb = ::Settings::navigator().mWriteToNavmeshdb;
         result.mMaxDbFileSize = ::Settings::navigator().mMaxNavmeshdbFileSize;

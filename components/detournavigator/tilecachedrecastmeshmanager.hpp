@@ -9,6 +9,7 @@
 #include "objectid.hpp"
 #include "recastmesh.hpp"
 #include "recastmeshobject.hpp"
+#include "settings.hpp"
 #include "tileposition.hpp"
 #include "updateguard.hpp"
 #include "version.hpp"
@@ -21,11 +22,14 @@
 
 #include <osg/Vec2i>
 
+#include <chrono>
 #include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
 #include <unordered_map>
+#include <unordered_set>
+#include <utility>
 
 namespace DetourNavigator
 {
@@ -35,7 +39,8 @@ namespace DetourNavigator
     class TileCachedRecastMeshManager
     {
     public:
-        explicit TileCachedRecastMeshManager(const RecastSettings& settings);
+        explicit TileCachedRecastMeshManager(
+            const RecastSettings& settings, const MovingObjectSettings& movingObjectSettings = {});
 
         ScopedUpdateGuard makeUpdateGuard()
         {
@@ -58,6 +63,8 @@ namespace DetourNavigator
             AreaType areaType, const UpdateGuard* guard);
 
         void removeObject(ObjectId id, const UpdateGuard* guard);
+
+        void processMovingObjects(const UpdateGuard* guard);
 
         void addWater(const osg::Vec2i& cellPosition, int cellSize, float level, const UpdateGuard* guard);
 
@@ -102,6 +109,9 @@ namespace DetourNavigator
             std::optional<Report> mLastNavMeshReportedChange;
             std::optional<Report> mLastNavMeshReport;
             ObjectTransform mObservedObjectTransform;
+            std::chrono::steady_clock::time_point mLastMotion;
+            std::chrono::steady_clock::time_point mLastCommit;
+            bool mMoving = false;
         };
 
         struct WaterData
@@ -132,6 +142,7 @@ namespace DetourNavigator
         using HeightfieldIndexValue = std::pair<IndexBox, std::map<osg::Vec2i, HeightfieldData>::const_iterator>;
 
         const RecastSettings& mSettings;
+        const MovingObjectSettings mMovingObjectSettings;
         TilesPositionsRange mRange;
         ESM::RefId mWorldspace;
         std::unordered_map<ObjectId, std::unique_ptr<ObjectData>> mObjects;
@@ -143,6 +154,11 @@ namespace DetourNavigator
         std::map<osg::Vec2i, HeightfieldData>::const_iterator mInfiniteHeightfield = mHeightfields.end();
         boost::geometry::index::rtree<HeightfieldIndexValue, boost::geometry::index::linear<4>> mHeightfieldIndex;
         std::map<osg::Vec2i, ChangeType> mChangedTiles;
+        std::unordered_set<ObjectId> mMovingObjects;
+        std::size_t mCommits = 0;
+        std::size_t mStationaryCommits = 0;
+        std::size_t mForcedCommits = 0;
+        std::size_t mSubthresholdMoves = 0;
         std::map<TilePosition, CachedTile> mCache;
         std::size_t mGeneration = 0;
         std::size_t mRevision = 0;
@@ -170,6 +186,12 @@ namespace DetourNavigator
 
         bool updateObject(ObjectId id, const ObjectTransform* objectTransform, const btTransform& transform,
             AreaType areaType, const UpdateGuard* guard);
+
+        bool isSchedulingMoves() const;
+
+        std::optional<std::pair<TilesPositionsRange, TilesPositionsRange>> commitObject(ObjectData& data);
+
+        void addChangedTiles(const TilesPositionsRange& oldRange, const TilesPositionsRange& newRange);
     };
 }
 

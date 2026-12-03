@@ -82,6 +82,34 @@ Navigator Settings
    Smaller values increase CPU usage.
 
 .. omw-setting::
+   :title: moving object threshold
+   :type: float32
+   :range: ≥ 0
+   :default: 7
+
+   Distance in world units that any part of a moved object's collision may be from the pose the navmesh uses,
+   before the object counts as moving. Moves within it never update the navmesh. About one navmesh voxel by
+   default. It is a tolerance: smaller moves can still change the navmesh slightly.
+
+.. omw-setting::
+   :title: moving object time to stationary ms
+   :type: int
+   :range: ≥ 0
+   :default: 500
+
+   Milliseconds a moving object has to stay still before the navmesh takes its new pose.
+   With 0 and a threshold of 0, the navmesh takes every move.
+
+.. omw-setting::
+   :title: moving object max commit interval ms
+   :type: int
+   :range: ≥ 0
+   :default: 2000
+
+   Longest time in milliseconds the navmesh keeps an old pose of an object that keeps moving.
+   0 updates the navmesh only once the object stops.
+
+.. omw-setting::
    :title: enable write recast mesh to file
    :type: boolean
    :range: true, false

@@ -86,7 +86,7 @@ namespace DetourNavigator
     NavMeshManager::NavMeshManager(const Settings& settings, std::unique_ptr<NavMeshDb>&& db)
         : mSettings(settings)
         , mMaxRadius(getMaxRadius(settings.mMaxTilesNumber))
-        , mRecastMeshManager(settings.mRecast)
+        , mRecastMeshManager(settings.mRecast, settings.mMovingObjects)
         , mOffMeshConnectionsManager(settings.mRecast)
         , mAsyncNavMeshUpdater(settings, mRecastMeshManager, mOffMeshConnectionsManager, std::move(db))
     {
@@ -192,6 +192,7 @@ namespace DetourNavigator
 
     void NavMeshManager::update(const osg::Vec3f& playerPosition, const UpdateGuard* guard)
     {
+        mRecastMeshManager.processMovingObjects(guard);
         const TilePosition playerTile = toNavMeshTilePosition(mSettings.mRecast, playerPosition);
         if (mLastRecastMeshManagerRevision == mRecastMeshManager.getRevision() && mPlayerTile.has_value()
             && *mPlayerTile == playerTile)

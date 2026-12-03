@@ -42,6 +42,13 @@ namespace DetourNavigator
             out.setAttribute(frameNumber, "NavMesh Recast Objects", static_cast<double>(stats.mObjects));
             out.setAttribute(frameNumber, "NavMesh Recast Heightfields", static_cast<double>(stats.mHeightfields));
             out.setAttribute(frameNumber, "NavMesh Recast Water", static_cast<double>(stats.mWater));
+            out.setAttribute(frameNumber, "NavMesh Recast Moving Objects", static_cast<double>(stats.mMovingObjects));
+            out.setAttribute(frameNumber, "NavMesh Recast Commits", static_cast<double>(stats.mCommits));
+            out.setAttribute(
+                frameNumber, "NavMesh Recast Stationary Commits", static_cast<double>(stats.mStationaryCommits));
+            out.setAttribute(frameNumber, "NavMesh Recast Forced Commits", static_cast<double>(stats.mForcedCommits));
+            out.setAttribute(
+                frameNumber, "NavMesh Recast Subthreshold Moves", static_cast<double>(stats.mSubthresholdMoves));
         }
     }
 

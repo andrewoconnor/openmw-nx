@@ -70,8 +70,10 @@ namespace DetourNavigator
         }
     }
 
-    TileCachedRecastMeshManager::TileCachedRecastMeshManager(const RecastSettings& settings)
+    TileCachedRecastMeshManager::TileCachedRecastMeshManager(
+        const RecastSettings& settings, const MovingObjectSettings& movingObjectSettings)
         : mSettings(settings)
+        , mMovingObjectSettings(movingObjectSettings)
         , mRange(infiniteRange)
     {
     }
@@ -155,6 +157,7 @@ namespace DetourNavigator
         ++mRevision;
         mObjectIndex.clear();
         mObjects.clear();
+        mMovingObjects.clear();
         mWater.clear();
         mHeightfields.clear();
         mCache.clear();
@@ -164,6 +167,7 @@ namespace DetourNavigator
         const AreaType areaType, const UpdateGuard* guard)
     {
         const TilesPositionsRange range = makeTilesPositionsRange(shape.getShape(), transform, mSettings);
+        const auto now = std::chrono::steady_clock::now();
         {
             const MaybeLockGuard lock(mMutex, guard);
             const auto it = mObjects.find(id);
@@ -182,6 +186,9 @@ namespace DetourNavigator
                               .mLastNavMeshReportedChange = {},
                               .mLastNavMeshReport = {},
                               .mObservedObjectTransform = shape.getObjectTransform(),
+                              .mLastMotion = now,
+                              .mLastCommit = now,
+                              .mMoving = false,
                           }))
                       ->second.get();
             assert(range.mBegin != range.mEnd);
@@ -208,8 +215,7 @@ namespace DetourNavigator
     bool TileCachedRecastMeshManager::updateObject(ObjectId id, const ObjectTransform* objectTransform,
         const btTransform& transform, const AreaType areaType, const UpdateGuard* guard)
     {
-        TilesPositionsRange newRange;
-        TilesPositionsRange oldRange;
+        std::optional<std::pair<TilesPositionsRange, TilesPositionsRange>> ranges;
         {
             const MaybeLockGuard lock(mMutex, guard);
             const auto it = mObjects.find(id);
@@ -224,42 +230,126 @@ namespace DetourNavigator
             }
             if (!changed)
                 return false;
-            const std::size_t lastChangeRevision = it->second->mLastNavMeshReportedChange.has_value()
-                ? it->second->mLastNavMeshReportedChange->mRevision
-                : mRevision;
-            const btCollisionShape& shape = it->second->mObject.getShape();
-            if (!it->second->mAabb.update(lastChangeRevision, BulletHelpers::getAabb(shape, transform)))
-                return false;
-            data.mObject.commit(data.mObservedObjectTransform);
-            newRange = makeTilesPositionsRange(shape, transform, mSettings);
-            oldRange = it->second->mRange;
-            if (newRange != oldRange)
+            if (isSchedulingMoves())
             {
-                mObjectIndex.remove(makeObjectIndexValue(oldRange, it->second.get()));
-                mObjectIndex.insert(makeObjectIndexValue(newRange, it->second.get()));
-                it->second->mRange = newRange;
+                data.mLastMotion = std::chrono::steady_clock::now();
+                if (data.mObject.getDisplacement() <= mMovingObjectSettings.mThreshold)
+                    ++mSubthresholdMoves;
+                else if (!data.mMoving)
+                {
+                    data.mMoving = true;
+                    mMovingObjects.insert(id);
+                }
+                return true;
             }
-            ++mRevision;
-            it->second->mRevision = mRevision;
+            ranges = commitObject(data);
         }
+        if (!ranges.has_value())
+            return false;
+        addChangedTiles(ranges->first, ranges->second);
+        return true;
+    }
+
+    void TileCachedRecastMeshManager::processMovingObjects(const UpdateGuard* guard)
+    {
+        std::vector<std::pair<TilesPositionsRange, TilesPositionsRange>> changes;
+        {
+            const MaybeLockGuard lock(mMutex, guard);
+            if (mMovingObjects.empty())
+                return;
+            const auto now = std::chrono::steady_clock::now();
+            for (auto it = mMovingObjects.begin(); it != mMovingObjects.end();)
+            {
+                const auto object = mObjects.find(*it);
+                if (object == mObjects.end())
+                {
+                    it = mMovingObjects.erase(it);
+                    continue;
+                }
+                ObjectData& data = *object->second;
+                if (data.mObject.getDisplacement() <= mMovingObjectSettings.mThreshold)
+                {
+                    data.mMoving = false;
+                    it = mMovingObjects.erase(it);
+                    continue;
+                }
+                const bool stationary = now - data.mLastMotion >= mMovingObjectSettings.mTimeToStationary;
+                const bool forced = !stationary && mMovingObjectSettings.mMaxCommitInterval.count() > 0
+                    && now - data.mLastCommit >= mMovingObjectSettings.mMaxCommitInterval;
+                if (!stationary && !forced)
+                {
+                    ++it;
+                    continue;
+                }
+                data.mLastCommit = now;
+                if (auto ranges = commitObject(data))
+                {
+                    changes.push_back(*ranges);
+                    if (stationary)
+                        ++mStationaryCommits;
+                    else
+                        ++mForcedCommits;
+                }
+                if (stationary)
+                {
+                    data.mMoving = false;
+                    it = mMovingObjects.erase(it);
+                }
+                else
+                    ++it;
+            }
+        }
+        for (const auto& [oldRange, newRange] : changes)
+            addChangedTiles(oldRange, newRange);
+    }
+
+    bool TileCachedRecastMeshManager::isSchedulingMoves() const
+    {
+        return mMovingObjectSettings.mThreshold > 0 || mMovingObjectSettings.mTimeToStationary.count() > 0;
+    }
+
+    std::optional<std::pair<TilesPositionsRange, TilesPositionsRange>> TileCachedRecastMeshManager::commitObject(
+        ObjectData& data)
+    {
+        const std::size_t lastChangeRevision = data.mLastNavMeshReportedChange.has_value()
+            ? data.mLastNavMeshReportedChange->mRevision
+            : mRevision;
+        const btCollisionShape& shape = data.mObject.getShape();
+        const btTransform& transform = data.mObject.getTransform();
+        if (!data.mAabb.update(lastChangeRevision, BulletHelpers::getAabb(shape, transform)))
+            return std::nullopt;
+        data.mObject.commit(data.mObservedObjectTransform);
+        const TilesPositionsRange newRange = makeTilesPositionsRange(shape, transform, mSettings);
+        const TilesPositionsRange oldRange = data.mRange;
+        if (newRange != oldRange)
+        {
+            mObjectIndex.remove(makeObjectIndexValue(oldRange, &data));
+            mObjectIndex.insert(makeObjectIndexValue(newRange, &data));
+            data.mRange = newRange;
+        }
+        ++mRevision;
+        data.mRevision = mRevision;
+        ++mCommits;
+        return std::pair(oldRange, newRange);
+    }
+
+    void TileCachedRecastMeshManager::addChangedTiles(
+        const TilesPositionsRange& oldRange, const TilesPositionsRange& newRange)
+    {
         if (newRange == oldRange)
         {
             getTilesPositions(getIntersection(newRange, mRange),
                 [&](const TilePosition& v) { addChangedTile(v, ChangeType::update); });
+            return;
         }
-        else
-        {
-            getTilesPositions(getIntersection(newRange, mRange), [&](const TilePosition& v) {
-                const ChangeType changeType
-                    = isInTilesPositionsRange(oldRange, v) ? ChangeType::update : ChangeType::add;
-                addChangedTile(v, changeType);
-            });
-            getTilesPositions(getIntersection(oldRange, mRange), [&](const TilePosition& v) {
-                if (!isInTilesPositionsRange(newRange, v))
-                    addChangedTile(v, ChangeType::remove);
-            });
-        }
-        return true;
+        getTilesPositions(getIntersection(newRange, mRange), [&](const TilePosition& v) {
+            const ChangeType changeType = isInTilesPositionsRange(oldRange, v) ? ChangeType::update : ChangeType::add;
+            addChangedTile(v, changeType);
+        });
+        getTilesPositions(getIntersection(oldRange, mRange), [&](const TilePosition& v) {
+            if (!isInTilesPositionsRange(newRange, v))
+                addChangedTile(v, ChangeType::remove);
+        });
     }
 
     void TileCachedRecastMeshManager::removeObject(ObjectId id, const UpdateGuard* guard)
@@ -272,6 +362,7 @@ namespace DetourNavigator
                 return;
             range = it->second->mRange;
             mObjectIndex.remove(makeObjectIndexValue(range, it->second.get()));
+            mMovingObjects.erase(id);
             mObjects.erase(it);
             ++mRevision;
         }
@@ -473,6 +564,11 @@ namespace DetourNavigator
             .mObjects = mObjects.size(),
             .mHeightfields = mHeightfields.size(),
             .mWater = mWater.size(),
+            .mMovingObjects = mMovingObjects.size(),
+            .mCommits = mCommits,
+            .mStationaryCommits = mStationaryCommits,
+            .mForcedCommits = mForcedCommits,
+            .mSubthresholdMoves = mSubthresholdMoves,
         };
     }
 
