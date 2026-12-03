@@ -4,7 +4,9 @@
 #include <chrono>
 #include <cstdlib>
 #include <future>
+#include <memory>
 #include <sstream>
+#include <streambuf>
 #include <system_error>
 
 #include <osgDB/ReaderWriter>
@@ -178,6 +180,49 @@ namespace
         for (osg::Camera* camera : cameras)
             camera->getStats()->report(stream, frameNumber);
     }
+
+#ifdef __SWITCH__
+    class StatsBuffer final : public std::streambuf
+    {
+    public:
+        StatsBuffer(std::ofstream& file, std::size_t capacity)
+            : mFile(file)
+            , mData(std::make_unique_for_overwrite<char[]>(capacity))
+        {
+            setp(mData.get(), mData.get() + capacity);
+        }
+
+        void write()
+        {
+            mFile.write(pbase(), static_cast<std::streamsize>(pptr() - pbase()));
+            mFile.flush();
+            setp(pbase(), epptr());
+        }
+
+    protected:
+        int_type overflow(int_type ch) override
+        {
+            if (pbase() == epptr())
+                return traits_type::eof();
+            if (!mReportedFull)
+            {
+                Log(Debug::Warning) << "OSG stats buffer is full, writing it to the file during the game";
+                mReportedFull = true;
+            }
+            write();
+            if (traits_type::eq_int_type(ch, traits_type::eof()))
+                return traits_type::not_eof(ch);
+            *pptr() = traits_type::to_char_type(ch);
+            pbump(1);
+            return ch;
+        }
+
+    private:
+        std::ofstream& mFile;
+        std::unique_ptr<char[]> mData;
+        bool mReportedFull = false;
+    };
+#endif
 }
 
 void OMW::Engine::executeLocalScripts()
@@ -1040,15 +1085,10 @@ void OMW::Engine::go()
     }
 
     // The report ends every line with a flush, and a write to the SD card takes far longer than writing a
-    // line should. Collect the reports in memory and write them out in large pieces.
-    std::ostringstream statsBuffer;
-    std::ostream& statsOutput = statsBuffer;
-    const auto writeStats = [&] {
-        const std::string text = std::move(statsBuffer).str();
-        statsBuffer.str({});
-        stats.write(text.data(), static_cast<std::streamsize>(text.size()));
-        stats.flush();
-    };
+    // line should. Collect the reports in memory and write them out when the game quits.
+    constexpr std::size_t statsCapacity = 64 * 1024 * 1024;
+    StatsBuffer statsBuffer(stats, stats.is_open() ? statsCapacity : 0);
+    std::ostream statsOutput(&statsBuffer);
     // Nothing is reported while the file stream is in a failed state, which is what a first write to a
     // file that is not open would otherwise bring about.
     if (!stats.is_open())
@@ -1128,10 +1168,6 @@ void OMW::Engine::go()
                 const unsigned currentFrameNumber = mViewer->getFrameStamp()->getFrameNumber();
                 for (unsigned i = frameNumber; i <= currentFrameNumber; ++i)
                     reportStats(i - statsReportDelay, *mViewer, statsOutput);
-#ifdef __SWITCH__
-                if (statsBuffer.tellp() > 4 * 1024 * 1024)
-                    writeStats();
-#endif
             }
         }
 
@@ -1140,7 +1176,7 @@ void OMW::Engine::go()
 
 #ifdef __SWITCH__
     if (stats)
-        writeStats();
+        statsBuffer.write();
 #endif
 
     mLuaWorker->join();
