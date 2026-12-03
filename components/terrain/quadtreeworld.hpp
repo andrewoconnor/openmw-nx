@@ -54,6 +54,10 @@ namespace Terrain
             Loading::Reporter& reporter) override;
         void rebuildViews() override;
 
+        unsigned int getViewRevision() const override;
+
+        void publishPreloadedViews(std::span<const osg::ref_ptr<View>> views, unsigned int viewRevision) override;
+
         void reportStats(unsigned int frameNumber, osg::Stats* stats) override;
 
         class ChunkManager

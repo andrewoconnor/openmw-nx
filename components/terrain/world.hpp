@@ -7,6 +7,7 @@
 
 #include <memory>
 #include <set>
+#include <span>
 
 #include <components/esm/refid.hpp>
 
@@ -97,6 +98,10 @@ namespace Terrain
         }
 
         virtual void rebuildViews() {}
+
+        virtual unsigned int getViewRevision() const { return 0; }
+
+        virtual void publishPreloadedViews(std::span<const osg::ref_ptr<View>> views, unsigned int viewRevision) {}
 
         virtual void reportStats(unsigned int frameNumber, osg::Stats* stats) {}
 

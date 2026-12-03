@@ -1,7 +1,10 @@
 #ifndef OPENMW_COMPONENTS_TERRAIN_VIEWDATA_H
 #define OPENMW_COMPONENTS_TERRAIN_VIEWDATA_H
 
+#include <cstddef>
 #include <deque>
+#include <list>
+#include <span>
 #include <vector>
 
 #include <osg/Node>
@@ -93,6 +96,13 @@ namespace Terrain
     class ViewDataMap : public osg::Referenced
     {
     public:
+        enum class CopySource
+        {
+            None,
+            OtherView,
+            PreloadedView,
+        };
+
         ViewDataMap()
             : mReuseDistance(
                 150) // large value should be safe because the visibility of each node is still updated individually for
@@ -113,6 +123,18 @@ namespace Terrain
         void clearUnusedViews(double referenceTime);
         void rebuildViews();
 
+        unsigned int getWorldUpdateRevision() const { return mWorldUpdateRevision; }
+
+        void publishViews(std::span<const ViewData* const> views, unsigned int worldUpdateRevision);
+
+        std::size_t getNumPublishedViews() const { return mPublishedViews.size(); }
+
+        CopySource getLastCopySource() const { return mLastCopySource; }
+
+        std::size_t getNumCopies() const { return mNumCopies; }
+
+        std::size_t getNumPreloadedViewCopies() const { return mNumPreloadedViewCopies; }
+
         float getReuseDistance() const { return mReuseDistance; }
 
     private:
@@ -128,6 +150,11 @@ namespace Terrain
 
         std::deque<ViewData*> mUsedViews;
         std::deque<ViewData*> mUnusedViews;
+
+        std::list<ViewData> mPublishedViews;
+        CopySource mLastCopySource = CopySource::None;
+        std::size_t mNumCopies = 0;
+        std::size_t mNumPreloadedViewCopies = 0;
     };
 
 }

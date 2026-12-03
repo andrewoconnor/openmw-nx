@@ -158,6 +158,10 @@ The homebrew menu can't pass environment variables, so OpenMW reads them from an
     # rounds down, as upstream does for a detached camera, and "nearest" rounds to the nearest point.
     OPENMW_TERRAIN_PRELOAD_CAMERA=nearest
 
+    # Let cameras take over a finished terrain preload view within 150 units, instead of choosing and
+    # building their own chunks.
+    OPENMW_TERRAIN_PRELOAD_TAKEOVER=1
+
     # Frames per second at 120 Hz and at 60 Hz, and whether to allow VRR, for nwindowSetFrameRates.
     # 0 presents every refresh. 0,60,1 is the default. An empty value presents once every 1/60 s.
     OPENMW_SWITCH_FRAME_RATES=0,60,1

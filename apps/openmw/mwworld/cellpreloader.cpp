@@ -2,8 +2,10 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cstdlib>
 #include <limits>
 #include <span>
+#include <string_view>
 
 #include <osg/Stats>
 
@@ -48,6 +50,12 @@ namespace MWWorld
         {
             const auto predicate = [&](const PositionCellGrid& v) { return contains(container, v, tolerance); };
             return std::ranges::all_of(contained, predicate);
+        }
+
+        bool isTerrainPreloadTakeoverEnabled()
+        {
+            const char* const value = std::getenv("OPENMW_TERRAIN_PRELOAD_TAKEOVER");
+            return value != nullptr && std::string_view(value) == "1";
         }
 
         Terrain::Trace::Values tracePositions(std::span<const PositionCellGrid> positions)
@@ -187,8 +195,20 @@ namespace MWWorld
             , mWorld(world)
             , mPreloadPositions(preloadPositions.begin(), preloadPositions.end())
             , mTraceId(traceId)
+            , mViewRevision(world->getViewRevision())
         {
         }
+
+        bool isAborted() const { return mAbort; }
+
+        std::span<const osg::ref_ptr<Terrain::View>> getViews() const
+        {
+            return std::span(mTerrainViews).first(std::min(mTerrainViews.size(), mPreloadPositions.size()));
+        }
+
+        unsigned int getViewRevision() const { return mViewRevision; }
+
+        std::uint64_t getTraceId() const { return mTraceId; }
 
         void doWork() override
         {
@@ -217,6 +237,7 @@ namespace MWWorld
         Terrain::World* mWorld;
         std::vector<PositionCellGrid> mPreloadPositions;
         std::uint64_t mTraceId;
+        unsigned int mViewRevision;
         Loading::Reporter mLoadingReporter;
     };
 
@@ -247,6 +268,7 @@ namespace MWWorld
         , mPreloadInstances(true)
         , mLastResourceCacheUpdate(0.0)
         , mLoadedTerrainTimestamp(0.0)
+        , mTerrainPreloadTakeover(isTerrainPreloadTakeoverEnabled())
     {
     }
 
@@ -368,6 +390,7 @@ namespace MWWorld
 
         if (mTerrainPreloadItem && mTerrainPreloadItem->isDone())
         {
+            publishTerrainPreload();
             mLoadedTerrainPositions = mTerrainPreloadPositions;
             mLoadedTerrainTimestamp = timestamp;
         }
@@ -406,12 +429,32 @@ namespace MWWorld
         setTerrainPreloadPositions({});
     }
 
+    void CellPreloader::publishTerrainPreload()
+    {
+        if (mTerrainPreloadPublished || mTerrainPreloadItem == nullptr || !mTerrainPreloadItem->isDone()
+            || mTerrain == nullptr)
+            return;
+        mTerrainPreloadPublished = true;
+        if (!mTerrainPreloadTakeover || mTerrainPreloadItem->isAborted())
+            return;
+        const unsigned int revision = mTerrainPreloadItem->getViewRevision();
+        mTerrain->publishPreloadedViews(mTerrainPreloadItem->getViews(), revision);
+        if (Terrain::Trace::enabled())
+            Terrain::Trace::record(Terrain::Trace::Event::Publish, Terrain::Trace::now(), 0,
+                mTerrainPreloadItem->getTraceId(),
+                { static_cast<float>(mTerrainPreloadItem->getViews().size()),
+                    revision == mTerrain->getViewRevision() ? 1.f : 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f });
+    }
+
     void CellPreloader::setTerrainPreloadPositions(std::span<const PositionCellGrid> positions)
     {
         if (positions.empty())
         {
             mTerrainPreloadPositions.clear();
             mLoadedTerrainPositions.clear();
+            mTerrainPreloadPublished = true;
+            if (mTerrainPreloadTakeover && mTerrain != nullptr)
+                mTerrain->publishPreloadedViews({}, mTerrain->getViewRevision());
         }
         else if (contains(mTerrainPreloadPositions, positions, terrainPreloadMergeDistance))
             return;
@@ -435,6 +478,8 @@ namespace MWWorld
         }
         else
         {
+            if (!positions.empty())
+                publishTerrainPreload();
             if (mTerrainViews.size() > positions.size())
                 mTerrainViews.resize(positions.size());
             else if (mTerrainViews.size() < positions.size())
@@ -453,6 +498,7 @@ namespace MWWorld
                         mTerrainPreloadRequests, tracePositions(positions));
                 mTerrainPreloadItem
                     = new TerrainPreloadItem(mTerrainViews, mTerrain, positions, mTerrainPreloadRequests);
+                mTerrainPreloadPublished = false;
                 mWorkQueue->addWorkItem(mTerrainPreloadItem);
             }
         }
@@ -469,6 +515,7 @@ namespace MWWorld
         if (terrain != mTerrain)
         {
             clearAllTasks();
+            mTerrainViews.clear();
             mTerrain = terrain;
         }
     }
