@@ -104,7 +104,7 @@ Navigator Settings
    :title: moving object max commit interval ms
    :type: int
    :range: ≥ 0
-   :default: 2000
+   :default: 1000
 
    How often, at most, in milliseconds, the navmesh takes the pose of an object that keeps moving.
    It skips a pose inside the space the object has covered since its tiles last changed.
