@@ -72,7 +72,7 @@ handheld mode, where the CPU runs at 1100 MHz and the GPU at 561 MHz. With the d
   with multisampling. The scene is drawn multisampled into the post-processor's framebuffer. 2x,
   together with alpha-to-coverage and 2048 shadow maps, took the benchmark from 80 to 76 fps. With 4x
   it ran at 67 fps, with the GPU the limit.
-- **`navmesh.db` and `min update interval ms = 5000`.** See [Navigation mesh](#navigation-mesh).
+- **`navmesh.db`.** See [Navigation mesh](#navigation-mesh).
 
 These defaults differ from OpenMW's, and are baked into `defaults.bin` (see
 `cmake/SwitchPackage.cmake`):
@@ -86,8 +86,7 @@ These defaults differ from OpenMW's, and are baked into `defaults.bin` (see
   `maximum shadow map distance = 4096`, `shadow map resolution = 2048`,
   `shadow update interval = 2`;
 - the navmesh disk cache read from `switch/openmw/navmesh.db`, never written
-  (`enable nav mesh disk cache = true`, `write to navmeshdb = false`), and
-  `min update interval ms = 5000`.
+  (`enable nav mesh disk cache = true`, `write to navmeshdb = false`).
 
 An override names a setting as it appears in `files/settings-default.cfg`. A name that appears in more
 than one section takes the section, as in `[Water] small feature culling pixel size=40`.
@@ -107,9 +106,10 @@ to `switch/openmw`, and libnx has no file locks, so an ordinary SQLite open fail
 are not in the file are built at run time, as before. At a Vivec waterfront, 585 of 709 tiles came
 from a file made on a PC, and the game loaded 1.8 s faster.
 
-`min update interval ms = 5000` limits how often a tile is built again after an object in it moves.
-Vivec's banners turn all the time, and at OpenMW's 250 ms they kept a core busy. It only changes how
-soon AI routes take a moved door or banner into account. Collision does not depend on it.
+Vivec's banners turn all the time, and each turn used to rebuild their tiles. An object that moves
+now updates the navmesh once it has been still for `moving object time to stationary ms`, or at most
+every `moving object max commit interval ms` while it keeps moving. It only changes how soon AI
+routes take a moved door or banner into account. Collision does not depend on it.
 
 ## Where OpenMW writes
 

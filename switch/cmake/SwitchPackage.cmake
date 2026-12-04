@@ -37,7 +37,6 @@ set(_setting_overrides
     "controller menus=true"
     "enable nav mesh disk cache=true"
     "write to navmeshdb=false"
-    "min update interval ms=5000"
     "transparent postpass=false"
     "lighting method=shaders"
     "gc steps per frame=25"
