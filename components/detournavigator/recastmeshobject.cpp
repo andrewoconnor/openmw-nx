@@ -147,7 +147,7 @@ namespace DetourNavigator
         : mInstance(std::move(instance))
         , mObjectTransform(objectTransform)
         , mAreaType(areaType)
-        , mDbCacheable(!mInstance->isAnimated())
+        , mDbCacheable(mInstance == nullptr || !mInstance->isAnimated())
     {
         forEachLeaf(shape, transform, [&](const btCollisionShape& leafShape, const btTransform& leafTransform) {
             mLeaves.push_back(makeLeaf(leafShape, leafTransform));
