@@ -84,7 +84,6 @@ file(GLOB UNITTEST_SRC_FILES
     esmterrain/testgridsampling.cpp
 
     terrain/testmipmaps.cpp
-    terrain/testviewdata.cpp
 
     resource/testobjectcache.cpp
     resource/testresourcesystem.cpp

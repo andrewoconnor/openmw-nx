@@ -154,14 +154,6 @@ The homebrew menu can't pass environment variables, so OpenMW reads them from an
     # PC with scripts/analyze-terrain-trace.py from the openmw-nx2 repository.
     OPENMW_TERRAIN_TRACE=/switch/openmw/terrain-trace.csv
 
-    # Also preload terrain from the third-person camera position, rounded to a 128-unit grid: "floor"
-    # rounds down, as upstream does for a detached camera, and "nearest" rounds to the nearest point.
-    OPENMW_TERRAIN_PRELOAD_CAMERA=nearest
-
-    # Let cameras take over a finished terrain preload view within 150 units, instead of choosing and
-    # building their own chunks.
-    OPENMW_TERRAIN_PRELOAD_TAKEOVER=1
-
     # Distance in units a camera can move before its terrain view is rebuilt. The default is 150.
     OPENMW_TERRAIN_REUSE_DISTANCE=512
 

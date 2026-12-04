@@ -159,7 +159,6 @@ namespace Terrain
         else
             vd = found->second;
         needsUpdate = false;
-        mLastCopySource = CopySource::None;
 
         if (!(vd->suitableToUse(activeGrid)
                 && (vd->getViewPoint() - viewPoint).length2() < mReuseDistance * mReuseDistance
@@ -167,8 +166,8 @@ namespace Terrain
         {
             float shortestDist = viewer ? mReuseDistance * mReuseDistance : std::numeric_limits<float>::max();
             const ViewData* mostSuitableView = nullptr;
-            CopySource source = CopySource::None;
-            const auto consider = [&](const ViewData* other, CopySource otherSource) {
+            for (const ViewData* other : mUsedViews)
+            {
                 if (other->suitableToUse(activeGrid) && other->getWorldUpdateRevision() >= mWorldUpdateRevision)
                 {
                     float dist = (viewPoint - other->getViewPoint()).length2();
@@ -176,21 +175,12 @@ namespace Terrain
                     {
                         shortestDist = dist;
                         mostSuitableView = other;
-                        source = otherSource;
                     }
                 }
-            };
-            for (const ViewData* other : mUsedViews)
-                consider(other, CopySource::OtherView);
-            for (const ViewData& other : mPublishedViews)
-                consider(&other, CopySource::PreloadedView);
+            }
             if (mostSuitableView && mostSuitableView != vd)
             {
                 vd->copyFrom(*mostSuitableView);
-                mLastCopySource = source;
-                ++mNumCopies;
-                if (source == CopySource::PreloadedView)
-                    ++mNumPreloadedViewCopies;
                 return vd;
             }
             else if (!mostSuitableView)
@@ -258,22 +248,6 @@ namespace Terrain
     void ViewDataMap::rebuildViews()
     {
         ++mWorldUpdateRevision;
-        mPublishedViews.clear();
-    }
-
-    void ViewDataMap::publishViews(std::span<const ViewData* const> views, unsigned int worldUpdateRevision)
-    {
-        mPublishedViews.clear();
-        if (worldUpdateRevision != mWorldUpdateRevision)
-            return;
-        for (const ViewData* view : views)
-        {
-            if (view == nullptr || !view->hasViewPoint() || view->getNumEntries() == 0)
-                continue;
-            ViewData& copy = mPublishedViews.emplace_back();
-            copy.copyFrom(*view);
-            copy.setWorldUpdateRevision(worldUpdateRevision);
-        }
     }
 
 }

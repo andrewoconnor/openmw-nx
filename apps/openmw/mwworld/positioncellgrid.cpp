@@ -7,8 +7,7 @@
 namespace MWWorld
 {
     std::vector<PositionCellGrid> terrainPreloadPositions(const osg::Vec3f& primary, const osg::Vec3f& playerPos,
-        const osg::Vec3f& cameraPos, bool cameraDetached, const osg::Vec4i& grid, ESM::RefId worldspace,
-        TerrainPreloadSnap snap)
+        const osg::Vec3f& cameraPos, bool cameraDetached, const osg::Vec4i& grid, ESM::RefId worldspace)
     {
         std::vector<PositionCellGrid> positions{ PositionCellGrid{ primary, grid } };
         if (!cameraDetached)
@@ -19,11 +18,8 @@ namespace MWWorld
         {
             // Snapping keeps orbit preloads from restarting.
             constexpr float quantum = terrainPreloadMergeDistance;
-            const auto round = [&](float v) {
-                return (snap == TerrainPreloadSnap::Nearest ? std::round(v / quantum) : std::floor(v / quantum))
-                    * quantum;
-            };
-            const osg::Vec3f snapped(round(cameraPos.x()), round(cameraPos.y()), round(cameraPos.z()));
+            const osg::Vec3f snapped(std::floor(cameraPos.x() / quantum) * quantum,
+                std::floor(cameraPos.y() / quantum) * quantum, std::floor(cameraPos.z() / quantum) * quantum);
             positions.push_back(PositionCellGrid{ snapped, grid });
         }
         return positions;

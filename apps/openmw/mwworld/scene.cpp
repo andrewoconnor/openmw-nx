@@ -2,10 +2,7 @@
 
 #include <atomic>
 #include <chrono>
-#include <cstdlib>
 #include <limits>
-#include <optional>
-#include <string_view>
 
 #include <BulletCollision/CollisionDispatch/btCollisionObject.h>
 
@@ -60,18 +57,6 @@
 namespace
 {
     using MWWorld::RotationOrder;
-
-    std::optional<MWWorld::TerrainPreloadSnap> getThirdPersonTerrainPreload()
-    {
-        const char* const value = std::getenv("OPENMW_TERRAIN_PRELOAD_CAMERA");
-        if (value == nullptr)
-            return std::nullopt;
-        if (std::string_view(value) == "floor")
-            return MWWorld::TerrainPreloadSnap::Floor;
-        if (std::string_view(value) == "nearest")
-            return MWWorld::TerrainPreloadSnap::Nearest;
-        return std::nullopt;
-    }
 
     osg::Quat makeActorOsgQuat(const ESM::Position& position)
     {
@@ -914,7 +899,6 @@ namespace MWWorld
         , mPreloadDoors(Settings::cells().mPreloadDoors)
         , mPreloadFastTravel(Settings::cells().mPreloadFastTravel)
         , mPredictionTime(Settings::cells().mPredictionTime)
-        , mThirdPersonTerrainPreload(getThirdPersonTerrainPreload())
         , mLowestPoint(std::numeric_limits<float>::max())
     {
         mPreloader = std::make_unique<CellPreloader>(rendering.getResourceSystem(), physics->getShapeManager(),
@@ -1166,11 +1150,9 @@ namespace MWWorld
         {
             const MWRender::Camera& camera = *mRendering.getCamera();
             const MWRender::Camera::Mode mode = camera.getMode();
-            const bool cameraAway = mode == MWRender::Camera::Mode::Static
-                || (mThirdPersonTerrainPreload.has_value() && mode == MWRender::Camera::Mode::ThirdPerson);
-            exteriorPositions = terrainPreloadPositions(predictedPos, playerPos, camera.getPosition(), cameraAway,
-                gridCenterToBounds(getNewGridCenter(predictedPos, nullptr)), mCurrentCell->getCell()->getWorldSpace(),
-                mThirdPersonTerrainPreload.value_or(TerrainPreloadSnap::Floor));
+            exteriorPositions = terrainPreloadPositions(predictedPos, playerPos, camera.getPosition(),
+                mode == MWRender::Camera::Mode::Static, gridCenterToBounds(getNewGridCenter(predictedPos, nullptr)),
+                mCurrentCell->getCell()->getWorldSpace());
             const osg::Vec3f cameraPos = camera.getPosition();
             if (Terrain::Trace::enabled()
                 && ((playerPos - mLastTracedPlayerPos).length2() > 16.f * 16.f

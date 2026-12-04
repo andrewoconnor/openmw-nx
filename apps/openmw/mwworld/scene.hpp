@@ -102,7 +102,6 @@ namespace MWWorld
         bool mPreloadDoors;
         bool mPreloadFastTravel;
         float mPredictionTime;
-        std::optional<TerrainPreloadSnap> mThirdPersonTerrainPreload;
         float mLowestPoint;
 
         int mHalfGridSize = Constants::CellGridRadius;

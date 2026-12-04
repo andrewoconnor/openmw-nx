@@ -88,7 +88,6 @@ namespace MWWorld
         void reportStats(unsigned int frameNumber, osg::Stats& stats) const;
 
     private:
-        void publishTerrainPreload();
         void clearAllTasks();
 
         Resource::ResourceSystem* mResourceSystem;
@@ -132,8 +131,6 @@ namespace MWWorld
         double mLoadedTerrainTimestamp;
         std::uint64_t mTerrainPreloadRequests = 0;
         bool mTerrainPreloadDeferralTraced = false;
-        bool mTerrainPreloadTakeover;
-        bool mTerrainPreloadPublished = true;
         std::size_t mEvicted = 0;
         std::size_t mAdded = 0;
         std::size_t mExpired = 0;

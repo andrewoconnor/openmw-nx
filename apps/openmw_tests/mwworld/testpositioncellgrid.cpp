@@ -56,20 +56,6 @@ namespace MWWorld
             EXPECT_EQ(one[1].mPosition, two[1].mPosition);
         }
 
-        TEST(TerrainPreloadTest, SnapsDetachedCameraToNearestPoint)
-        {
-            const osg::Vec3f camera(terrainPreloadMergeDistance * 7.9f, -terrainPreloadMergeDistance * 2.9f,
-                terrainPreloadMergeDistance * 4.4f);
-            const std::vector<PositionCellGrid> floor = terrainPreloadPositions(
-                player, player, camera, true, grid, ESM::Cell::sDefaultWorldspaceId, TerrainPreloadSnap::Floor);
-            const std::vector<PositionCellGrid> nearest = terrainPreloadPositions(
-                player, player, camera, true, grid, ESM::Cell::sDefaultWorldspaceId, TerrainPreloadSnap::Nearest);
-            ASSERT_EQ(floor.size(), 2u);
-            ASSERT_EQ(nearest.size(), 2u);
-            EXPECT_EQ(floor[1].mPosition, osg::Vec3f(7.f, -3.f, 4.f) * terrainPreloadMergeDistance);
-            EXPECT_EQ(nearest[1].mPosition, osg::Vec3f(8.f, -3.f, 4.f) * terrainPreloadMergeDistance);
-        }
-
         TEST(TerrainPreloadTest, IgnoresDistantCamera)
         {
             const float cellSize = static_cast<float>(ESM::getCellSize(ESM::Cell::sDefaultWorldspaceId));

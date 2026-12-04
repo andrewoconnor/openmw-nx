@@ -19,16 +19,9 @@ namespace MWWorld
     /// Positions closer than this share one preload.
     constexpr float terrainPreloadMergeDistance = 128.f;
 
-    enum class TerrainPreloadSnap
-    {
-        Floor,
-        Nearest,
-    };
-
     /// @return Primary and detached camera positions.
     std::vector<PositionCellGrid> terrainPreloadPositions(const osg::Vec3f& primary, const osg::Vec3f& playerPos,
-        const osg::Vec3f& cameraPos, bool cameraDetached, const osg::Vec4i& grid, ESM::RefId worldspace,
-        TerrainPreloadSnap snap = TerrainPreloadSnap::Floor);
+        const osg::Vec3f& cameraPos, bool cameraDetached, const osg::Vec4i& grid, ESM::RefId worldspace);
 }
 
 #endif

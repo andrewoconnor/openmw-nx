@@ -16,7 +16,6 @@ namespace Terrain::Trace
         ViewUpdate = 'V',
         Use = 'U',
         Build = 'B',
-        Publish = 'T',
     };
 
     using Values = std::array<float, 9>;

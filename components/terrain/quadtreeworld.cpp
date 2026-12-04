@@ -512,11 +512,6 @@ namespace Terrain
         osg::Vec3f viewPoint = viewer ? nv.getViewPoint() : nv.getEyePoint();
         ViewData* vd = mViewDataMap->getViewData(viewer, viewPoint, mActiveGrid, needsUpdate);
         mTraceFrame = nv.getFrameStamp() ? nv.getFrameStamp()->getFrameNumber() : 0;
-        if (Trace::enabled() && mViewDataMap->getLastCopySource() != ViewDataMap::CopySource::None)
-            Trace::record(Trace::Event::ViewUpdate, Trace::now(), mTraceFrame, reinterpret_cast<std::uintptr_t>(vd),
-                { vd->getViewPoint().x(), vd->getViewPoint().y(), vd->getViewPoint().z(),
-                    static_cast<float>(vd->getNumEntries()), traceCameraClass(viewer), vd->hasChanged() ? 1.f : 0.f,
-                    static_cast<float>(mViewDataMap->getLastCopySource()), viewPoint.x(), viewPoint.y() });
         if (needsUpdate)
         {
             const std::int64_t traceStart = Trace::enabled() ? Trace::now() : 0;
@@ -527,7 +522,7 @@ namespace Terrain
             if (Trace::enabled())
                 Trace::record(Trace::Event::ViewUpdate, traceStart, mTraceFrame, reinterpret_cast<std::uintptr_t>(vd),
                     { viewPoint.x(), viewPoint.y(), viewPoint.z(), static_cast<float>(vd->getNumEntries()),
-                        traceCameraClass(viewer), vd->hasChanged() ? 1.f : 0.f, 0.f, viewPoint.x(), viewPoint.y() });
+                        traceCameraClass(viewer), vd->hasChanged() ? 1.f : 0.f, 0.f, 0.f, 0.f });
         }
 
         const float cellWorldSize = static_cast<float>(ESM::getCellSize(mWorldspace));
@@ -613,11 +608,6 @@ namespace Terrain
         if (mCompositeMapRenderer)
             stats->setAttribute(
                 frameNumber, "Composite", static_cast<double>(mCompositeMapRenderer->getCompileSetSize()));
-        stats->setAttribute(frameNumber, "Terrain View Copies", static_cast<double>(mViewDataMap->getNumCopies()));
-        stats->setAttribute(frameNumber, "Terrain Preloaded View Copies",
-            static_cast<double>(mViewDataMap->getNumPreloadedViewCopies()));
-        stats->setAttribute(
-            frameNumber, "Terrain Published Views", static_cast<double>(mViewDataMap->getNumPublishedViews()));
     }
 
     void QuadTreeWorld::loadCell(int x, int y)
@@ -653,20 +643,6 @@ namespace Terrain
     void QuadTreeWorld::rebuildViews()
     {
         mViewDataMap->rebuildViews();
-    }
-
-    unsigned int QuadTreeWorld::getViewRevision() const
-    {
-        return mViewDataMap->getWorldUpdateRevision();
-    }
-
-    void QuadTreeWorld::publishPreloadedViews(std::span<const osg::ref_ptr<View>> views, unsigned int viewRevision)
-    {
-        std::vector<const ViewData*> data;
-        data.reserve(views.size());
-        for (const osg::ref_ptr<View>& view : views)
-            data.push_back(static_cast<const ViewData*>(view.get()));
-        mViewDataMap->publishViews(data, viewRevision);
     }
 
     void QuadTreeWorld::setViewDistance(float viewDistance)
