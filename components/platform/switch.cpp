@@ -167,6 +167,10 @@ namespace Platform::Switch
         setenv("OSG_THREADING", "DrawThreadPerContext", 0);
 
         setenv("OSG_GL_ERROR_CHECKING", "OFF", 0);
+
+        setenv("OPENMW_TERRAIN_REUSE_DISTANCE", "512", 0);
+        setenv("OPENMW_SOUND_PRELOAD", "1", 0);
+        setenv("OPENMW_SHADOW_STAGGER", "1", 0);
     }
 
     std::pair<int, int> getDisplaySize()

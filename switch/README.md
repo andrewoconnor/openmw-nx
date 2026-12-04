@@ -154,16 +154,18 @@ The homebrew menu can't pass environment variables, so OpenMW reads them from an
     # PC with scripts/analyze-terrain-trace.py from the openmw-nx2 repository.
     OPENMW_TERRAIN_TRACE=/switch/openmw/terrain-trace.csv
 
-    # Distance in units a camera can move before its terrain view is rebuilt. The default is 150.
-    OPENMW_TERRAIN_REUSE_DISTANCE=512
+    # Distance in units a camera can move before its terrain view is rebuilt. The port sets 512;
+    # OpenMW's own default is 150.
+    OPENMW_TERRAIN_REUSE_DISTANCE=150
 
     # Decode and upload every sound effect record while the game data loads, up to the sound buffer
     # cache's minimum size. The log reports what was loaded, how long it took and the heap it used.
-    OPENMW_SOUND_PRELOAD=1
+    # On by default; 0 turns it off.
+    OPENMW_SOUND_PRELOAD=0
 
     # With shadow update interval 2 and two shadow maps, render one shadow map per frame, alternating,
-    # instead of both every second frame.
-    OPENMW_SHADOW_STAGGER=1
+    # instead of both every second frame. On by default; 0 turns it off.
+    OPENMW_SHADOW_STAGGER=0
 
     # Frames per second at 120 Hz and at 60 Hz, and whether to allow VRR, for nwindowSetFrameRates.
     # 0 presents every refresh. 0,60,1 is the default. An empty value presents once every 1/60 s.
