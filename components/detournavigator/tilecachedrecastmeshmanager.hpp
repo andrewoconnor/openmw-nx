@@ -157,6 +157,7 @@ namespace DetourNavigator
         std::unordered_set<ObjectId> mMovingObjects;
         std::size_t mCommits = 0;
         std::size_t mStationaryCommits = 0;
+        std::size_t mUnfilteredStationaryCommits = 0;
         std::size_t mForcedCommits = 0;
         std::size_t mSubthresholdMoves = 0;
         std::map<TilePosition, CachedTile> mCache;
@@ -189,7 +190,9 @@ namespace DetourNavigator
 
         bool isSchedulingMoves() const;
 
-        std::optional<std::pair<TilesPositionsRange, TilesPositionsRange>> commitObject(ObjectData& data);
+        bool growObjectAabb(ObjectData& data);
+
+        std::pair<TilesPositionsRange, TilesPositionsRange> commitObject(ObjectData& data);
 
         void addChangedTiles(const TilesPositionsRange& oldRange, const TilesPositionsRange& newRange);
     };

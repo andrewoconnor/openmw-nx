@@ -242,7 +242,8 @@ namespace DetourNavigator
                 }
                 return true;
             }
-            ranges = commitObject(data);
+            if (growObjectAabb(data))
+                ranges = commitObject(data);
         }
         if (!ranges.has_value())
             return false;
@@ -282,13 +283,18 @@ namespace DetourNavigator
                     continue;
                 }
                 data.mLastCommit = now;
-                if (auto ranges = commitObject(data))
+                const bool aabbGrew = growObjectAabb(data);
+                if (stationary)
                 {
-                    changes.push_back(*ranges);
-                    if (stationary)
-                        ++mStationaryCommits;
-                    else
-                        ++mForcedCommits;
+                    changes.push_back(commitObject(data));
+                    ++mStationaryCommits;
+                    if (!aabbGrew)
+                        ++mUnfilteredStationaryCommits;
+                }
+                else if (aabbGrew)
+                {
+                    changes.push_back(commitObject(data));
+                    ++mForcedCommits;
                 }
                 if (stationary)
                 {
@@ -308,16 +314,19 @@ namespace DetourNavigator
         return mMovingObjectSettings.mThreshold > 0 || mMovingObjectSettings.mTimeToStationary.count() > 0;
     }
 
-    std::optional<std::pair<TilesPositionsRange, TilesPositionsRange>> TileCachedRecastMeshManager::commitObject(
-        ObjectData& data)
+    bool TileCachedRecastMeshManager::growObjectAabb(ObjectData& data)
     {
         const std::size_t lastChangeRevision = data.mLastNavMeshReportedChange.has_value()
             ? data.mLastNavMeshReportedChange->mRevision
             : mRevision;
+        return data.mAabb.update(
+            lastChangeRevision, BulletHelpers::getAabb(data.mObject.getShape(), data.mObject.getTransform()));
+    }
+
+    std::pair<TilesPositionsRange, TilesPositionsRange> TileCachedRecastMeshManager::commitObject(ObjectData& data)
+    {
         const btCollisionShape& shape = data.mObject.getShape();
         const btTransform& transform = data.mObject.getTransform();
-        if (!data.mAabb.update(lastChangeRevision, BulletHelpers::getAabb(shape, transform)))
-            return std::nullopt;
         data.mObject.commit(data.mObservedObjectTransform);
         const TilesPositionsRange newRange = makeTilesPositionsRange(shape, transform, mSettings);
         const TilesPositionsRange oldRange = data.mRange;
@@ -567,6 +576,7 @@ namespace DetourNavigator
             .mMovingObjects = mMovingObjects.size(),
             .mCommits = mCommits,
             .mStationaryCommits = mStationaryCommits,
+            .mUnfilteredStationaryCommits = mUnfilteredStationaryCommits,
             .mForcedCommits = mForcedCommits,
             .mSubthresholdMoves = mSubthresholdMoves,
         };

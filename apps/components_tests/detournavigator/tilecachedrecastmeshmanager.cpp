@@ -1,7 +1,10 @@
 
 #include <components/detournavigator/debug.hpp>
+#include <components/detournavigator/recastmesh.hpp>
 #include <components/detournavigator/settingsutils.hpp>
+#include <components/detournavigator/stats.hpp>
 #include <components/detournavigator/tilecachedrecastmeshmanager.hpp>
+#include <components/detournavigator/version.hpp>
 
 #include <BulletCollision/CollisionShapes/btBoxShape.h>
 
@@ -10,10 +13,18 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+#include <chrono>
+#include <thread>
+
 namespace
 {
     using namespace testing;
     using namespace DetourNavigator;
+
+    btTransform translatedX(float x)
+    {
+        return btTransform(btMatrix3x3::getIdentity(), btVector3(x, 0, 0));
+    }
 
     struct DetourNavigatorTileCachedRecastMeshManagerTest : Test
     {
@@ -576,5 +587,71 @@ namespace
         for (int x = -1; x < 1; ++x)
             for (int y = -1; y < 1; ++y)
                 EXPECT_NE(manager.getMesh(mWorldspace, TilePosition(x, y)), nullptr) << x << " " << y;
+    }
+    struct DetourNavigatorTileCachedRecastMeshManagerMovingObjectTest : DetourNavigatorTileCachedRecastMeshManagerTest
+    {
+        const btBoxShape mBoxShape{ btVector3(20, 20, 100) };
+        const CollisionShape mCollisionShape{ mInstance, mBoxShape, mObjectTransform };
+        const ObjectId mId{ &mBoxShape };
+
+        void addReportedObject(TileCachedRecastMeshManager& manager)
+        {
+            manager.setWorldspace(mWorldspace, nullptr);
+            manager.setRange(
+                TilesPositionsRange{ .mBegin = TilePosition(-1, -1), .mEnd = TilePosition(1, 1) }, nullptr);
+            ASSERT_TRUE(manager.addObject(mId, mCollisionShape, translatedX(0), AreaType::AreaType_ground, nullptr));
+            manager.takeChangedTiles(nullptr);
+            const std::shared_ptr<RecastMesh> mesh = manager.getMesh(mWorldspace, TilePosition(0, 0));
+            ASSERT_NE(mesh, nullptr);
+            manager.reportNavMeshChange(TilePosition(0, 0), mesh->getVersion(), Version{ 0, 1 }, true);
+        }
+
+        void moveAndWait(TileCachedRecastMeshManager& manager, float x)
+        {
+            ASSERT_TRUE(manager.updateObject(mId, translatedX(x), AreaType::AreaType_ground, nullptr));
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            manager.processMovingObjects(nullptr);
+        }
+    };
+
+    TEST_F(DetourNavigatorTileCachedRecastMeshManagerMovingObjectTest,
+        stationary_object_should_commit_final_pose_inside_accumulated_bounds)
+    {
+        TileCachedRecastMeshManager manager(
+            mSettings, MovingObjectSettings{ .mThreshold = 1, .mTimeToStationary = std::chrono::milliseconds(1) });
+        addReportedObject(manager);
+        moveAndWait(manager, 10);
+        manager.takeChangedTiles(nullptr);
+        const std::vector<float> closed = manager.getMesh(mWorldspace, TilePosition(0, 0))->getMesh().getVertices();
+        moveAndWait(manager, 20);
+        manager.takeChangedTiles(nullptr);
+        ASSERT_NE(manager.getMesh(mWorldspace, TilePosition(0, 0))->getMesh().getVertices(), closed);
+        moveAndWait(manager, 10);
+        EXPECT_THAT(manager.takeChangedTiles(nullptr), Contains(std::pair(TilePosition(0, 0), ChangeType::update)));
+        EXPECT_EQ(manager.getMesh(mWorldspace, TilePosition(0, 0))->getMesh().getVertices(), closed);
+        const TileCachedRecastMeshManagerStats stats = manager.getStats();
+        EXPECT_EQ(stats.mStationaryCommits, 3u);
+        EXPECT_EQ(stats.mUnfilteredStationaryCommits, 1u);
+        EXPECT_EQ(stats.mMovingObjects, 0u);
+    }
+
+    TEST_F(DetourNavigatorTileCachedRecastMeshManagerMovingObjectTest,
+        forced_commit_should_skip_pose_inside_accumulated_bounds)
+    {
+        TileCachedRecastMeshManager manager(mSettings,
+            MovingObjectSettings{ .mThreshold = 1,
+                .mTimeToStationary = std::chrono::hours(1),
+                .mMaxCommitInterval = std::chrono::milliseconds(1) });
+        addReportedObject(manager);
+        moveAndWait(manager, 10);
+        manager.takeChangedTiles(nullptr);
+        moveAndWait(manager, 20);
+        manager.takeChangedTiles(nullptr);
+        moveAndWait(manager, 10);
+        EXPECT_THAT(manager.takeChangedTiles(nullptr), IsEmpty());
+        const TileCachedRecastMeshManagerStats stats = manager.getStats();
+        EXPECT_EQ(stats.mForcedCommits, 2u);
+        EXPECT_EQ(stats.mStationaryCommits, 0u);
+        EXPECT_EQ(stats.mMovingObjects, 1u);
     }
 }

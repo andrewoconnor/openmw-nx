@@ -46,6 +46,8 @@ namespace DetourNavigator
             out.setAttribute(frameNumber, "NavMesh Recast Commits", static_cast<double>(stats.mCommits));
             out.setAttribute(
                 frameNumber, "NavMesh Recast Stationary Commits", static_cast<double>(stats.mStationaryCommits));
+            out.setAttribute(frameNumber, "NavMesh Recast Unfiltered Stationary Commits",
+                static_cast<double>(stats.mUnfilteredStationaryCommits));
             out.setAttribute(frameNumber, "NavMesh Recast Forced Commits", static_cast<double>(stats.mForcedCommits));
             out.setAttribute(
                 frameNumber, "NavMesh Recast Subthreshold Moves", static_cast<double>(stats.mSubthresholdMoves));

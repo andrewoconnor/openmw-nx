@@ -62,6 +62,7 @@ namespace DetourNavigator
         std::size_t mMovingObjects = 0;
         std::size_t mCommits = 0;
         std::size_t mStationaryCommits = 0;
+        std::size_t mUnfilteredStationaryCommits = 0;
         std::size_t mForcedCommits = 0;
         std::size_t mSubthresholdMoves = 0;
     };

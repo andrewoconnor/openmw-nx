@@ -106,7 +106,8 @@ Navigator Settings
    :range: ≥ 0
    :default: 2000
 
-   Longest time in milliseconds the navmesh keeps an old pose of an object that keeps moving.
+   How often, at most, in milliseconds, the navmesh takes the pose of an object that keeps moving.
+   It skips a pose inside the space the object has covered since its tiles last changed.
    0 updates the navmesh only once the object stops.
 
 .. omw-setting::
