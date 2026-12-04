@@ -19,7 +19,6 @@
 #include <nxfspolicy.h>
 #include <ouncevk/profile.h>
 #include <switch.h>
-#include <switch2/memory/heap.h>
 
 #include <components/debug/debuglog.hpp>
 
@@ -243,11 +242,6 @@ namespace Platform::Switch
             Log(Debug::Info) << "GPU memory: " << profile.compressed_mems << " compressed allocations, "
                              << profile.compression_fallbacks << " compression fallbacks";
 #endif
-    }
-
-    std::uint64_t getHeapUsedSize()
-    {
-        return heapGetTotalSize() - heapGetFreeSize();
     }
 }
 

@@ -13,10 +13,7 @@
 #include <components/vfs/pathutil.hpp>
 
 #include <algorithm>
-#include <chrono>
 #include <cmath>
-#include <exception>
-#include <unordered_set>
 
 namespace MWSound
 {
@@ -86,13 +83,7 @@ namespace MWSound
         if (sfx->getHandle() != nullptr)
             return sfx;
 
-        const auto start = std::chrono::steady_clock::now();
-        const std::size_t failedBefore = mOutput->getFailedLoads();
         auto [handle, size] = mOutput->loadSound(sfx->getResourceName());
-        ++mStats.mMisses;
-        mStats.mMissSeconds += std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
-        if (handle == nullptr || mOutput->getFailedLoads() != failedBefore)
-            ++mStats.mFailedLoads;
         if (handle == nullptr)
             return {};
 
@@ -110,99 +101,18 @@ namespace MWSound
         return sfx;
     }
 
-    void SoundBufferPool::insertStoreSounds()
-    {
-        if (!mBufferNameMap.empty())
-            return;
-        const MWWorld::ESMStore* esmstore = MWBase::Environment::get().getESMStore();
-        for (const ESM::Sound& sound : esmstore->get<ESM::Sound>())
-            insertSound(sound.mId, sound);
-        for (const ESM4::Sound& sound : esmstore->get<ESM4::Sound>())
-            insertSound(sound.mId, sound);
-        for (const ESM4::SoundReference& sound : esmstore->get<ESM4::SoundReference>())
-            insertSound(sound.mId, sound);
-    }
-
-    SoundBufferPool::PreloadResult SoundBufferPool::preload(std::size_t budget)
-    {
-        PreloadResult result;
-        insertStoreSounds();
-
-        std::unordered_set<VFS::Path::Normalized, VFS::Path::Hash, std::equal_to<>> decoded;
-        for (const SoundBuffer& sfx : mSoundBuffers)
-            if (sfx.getHandle() != nullptr)
-                decoded.insert(sfx.getResourceName());
-
-        constexpr std::size_t slowestCount = 5;
-        bool overBudget = false;
-        for (const ESM::Sound& sound : MWBase::Environment::get().getESMStore()->get<ESM::Sound>())
-        {
-            ++result.mRecords;
-            const auto found = mBufferNameMap.find(sound.mId);
-            if (found == mBufferNameMap.end())
-                continue;
-            SoundBuffer* const sfx = found->second;
-            if (sfx->getHandle() != nullptr)
-            {
-                ++result.mAlreadyLoaded;
-                continue;
-            }
-            if (overBudget)
-            {
-                ++result.mOverBudget;
-                continue;
-            }
-
-            const auto start = std::chrono::steady_clock::now();
-            const std::size_t failedBefore = mOutput->getFailedLoads();
-            std::pair<Sound_Handle, std::size_t> loaded{ nullptr, 0 };
-            try
-            {
-                loaded = mOutput->loadSound(sfx->getResourceName());
-            }
-            catch (const std::exception& e)
-            {
-                Log(Debug::Error) << "Failed to preload sound " << sfx->getResourceName() << ": " << e.what();
-            }
-            const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
-
-            if (loaded.first == nullptr || mOutput->getFailedLoads() != failedBefore)
-                ++result.mFailed;
-            if (loaded.first == nullptr)
-                continue;
-
-            if (mBufferCacheSize + loaded.second > budget)
-            {
-                mOutput->unloadSound(loaded.first);
-                overBudget = true;
-                ++result.mOverBudget;
-                continue;
-            }
-
-            sfx->mHandle = loaded.first;
-            sfx->mPreloaded = true;
-            mBufferCacheSize += loaded.second;
-            mUnusedBuffers.push_front(sfx);
-            ++result.mLoaded;
-            result.mBytes += loaded.second;
-            if (!decoded.insert(sfx->getResourceName()).second)
-            {
-                ++result.mDuplicates;
-                result.mDuplicateBytes += loaded.second;
-            }
-
-            result.mSlowest.emplace_back(sfx->getResourceName(), seconds);
-            std::sort(result.mSlowest.begin(), result.mSlowest.end(),
-                [](const auto& l, const auto& r) { return l.second > r.second; });
-            if (result.mSlowest.size() > slowestCount)
-                result.mSlowest.pop_back();
-        }
-        return result;
-    }
-
     SoundBuffer* SoundBufferPool::load(const ESM::RefId& soundId)
     {
-        insertStoreSounds();
+        if (mBufferNameMap.empty())
+        {
+            const MWWorld::ESMStore* esmstore = MWBase::Environment::get().getESMStore();
+            for (const ESM::Sound& sound : esmstore->get<ESM::Sound>())
+                insertSound(sound.mId, sound);
+            for (const ESM4::Sound& sound : esmstore->get<ESM4::Sound>())
+                insertSound(sound.mId, sound);
+            for (const ESM4::SoundReference& sound : esmstore->get<ESM4::SoundReference>())
+                insertSound(sound.mId, sound);
+        }
 
         SoundBuffer* sfx;
         const auto it = mBufferNameMap.find(soundId);
@@ -231,6 +141,16 @@ namespace MWSound
         return loadSfx(sfx);
     }
 
+    void SoundBufferPool::preload()
+    {
+        for (const ESM::Sound& sound : MWBase::Environment::get().getESMStore()->get<ESM::Sound>())
+        {
+            if (mBufferCacheSize >= mBufferCacheMin)
+                return;
+            load(sound.mId);
+        }
+    }
+
     void SoundBufferPool::clear()
     {
         for (auto& sfx : mSoundBuffers)
@@ -238,7 +158,6 @@ namespace MWSound
             if (sfx.mHandle)
                 mOutput->unloadSound(sfx.mHandle);
             sfx.mHandle = nullptr;
-            sfx.mPreloaded = false;
         }
 
         mBufferFileNameMap.clear();
@@ -318,14 +237,8 @@ namespace MWSound
         {
             SoundBuffer* const unused = mUnusedBuffers.back();
 
-            const std::size_t size = mOutput->unloadSound(unused->getHandle());
-            mBufferCacheSize -= size;
-            ++mStats.mEvictions;
-            mStats.mEvictedBytes += size;
-            if (unused->mPreloaded)
-                ++mStats.mEvictedPreloaded;
+            mBufferCacheSize -= mOutput->unloadSound(unused->getHandle());
             unused->mHandle = nullptr;
-            unused->mPreloaded = false;
 
             mUnusedBuffers.pop_back();
         }

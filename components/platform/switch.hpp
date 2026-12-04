@@ -3,7 +3,6 @@
 
 #if defined(__SWITCH__)
 
-#include <cstdint>
 #include <filesystem>
 #include <string>
 #include <string_view>
@@ -52,8 +51,6 @@ namespace Platform::Switch
     void logSystemInfo();
 
     void logDriverStats();
-
-    std::uint64_t getHeapUsedSize();
 }
 
 #endif

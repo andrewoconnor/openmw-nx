@@ -159,7 +159,7 @@ The homebrew menu can't pass environment variables, so OpenMW reads them from an
     OPENMW_TERRAIN_REUSE_DISTANCE=150
 
     # Decode and upload every sound effect record while the game data loads, up to the sound buffer
-    # cache's minimum size. The log reports what was loaded, how long it took and the heap it used.
+    # cache's minimum size. The log reports the size loaded and how long it took.
     # On by default; 0 turns it off.
     OPENMW_SOUND_PRELOAD=0
 

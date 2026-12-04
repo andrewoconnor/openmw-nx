@@ -14,11 +14,6 @@
 
 #include "../mwbase/soundmanager.hpp"
 
-namespace osg
-{
-    class Stats;
-}
-
 #include "regionsoundselector.hpp"
 #include "soundbuffer.hpp"
 #include "type.hpp"
@@ -170,11 +165,9 @@ namespace MWSound
         void processChangedSettings(const Settings::CategorySettingVector& settings) override;
 
         bool isEnabled() const override { return mOutput->isInitialized(); }
+        ///< Returns true if sound system is enabled
 
         void preloadSounds();
-
-        void reportStats(unsigned int frameNumber, osg::Stats& stats) const;
-        ///< Returns true if sound system is enabled
 
         void stopMusic() override;
         ///< Stops music if it's playing

@@ -3,19 +3,16 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdlib>
-#include <exception>
 #include <map>
 #include <numeric>
 #include <sstream>
 #include <string_view>
 
 #include <osg/Matrixf>
-#include <osg/Stats>
 
 #include <components/debug/debuglog.hpp>
 #include <components/misc/resourcehelpers.hpp>
 #include <components/misc/rng.hpp>
-#include <components/platform/switch.hpp>
 #include <components/settings/values.hpp>
 #include <components/vfs/manager.hpp>
 #include <components/vfs/pathutil.hpp>
@@ -169,62 +166,16 @@ namespace MWSound
     void SoundManager::preloadSounds()
     {
         const char* const flag = std::getenv("OPENMW_SOUND_PRELOAD");
-        if (flag == nullptr || std::string_view(flag) != "1")
+        if (flag == nullptr || std::string_view(flag) != "1" || !mOutput->isInitialized())
             return;
-        if (!mOutput->isInitialized())
-        {
-            Log(Debug::Info) << "Sound preload skipped: audio is disabled";
-            return;
-        }
-
-        try
-        {
-#ifdef __SWITCH__
-            const std::uint64_t heapBefore = Platform::Switch::getHeapUsedSize();
-#endif
-            const auto start = std::chrono::steady_clock::now();
-            const SoundBufferPool::PreloadResult result = mSoundBuffers.preload(mSoundBuffers.getCacheMin());
-            const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
-
-            constexpr double mib = 1024.0 * 1024.0;
-            Log(Debug::Info) << "Sound preload: " << result.mLoaded << " of " << result.mRecords << " sounds, "
-                             << result.mBytes / mib << " MiB in " << seconds << " s; " << result.mAlreadyLoaded
-                             << " already loaded, " << result.mDuplicates << " duplicate files ("
-                             << result.mDuplicateBytes / mib << " MiB), " << result.mFailed << " failed, "
-                             << result.mOverBudget << " left out by the " << mSoundBuffers.getCacheMin() / mib
-                             << " MiB budget; cache " << mSoundBuffers.getCacheSize() / mib << " MiB";
-#ifdef __SWITCH__
-            const std::uint64_t heapAfter = Platform::Switch::getHeapUsedSize();
-            Log(Debug::Info) << "Sound preload: heap in use " << heapBefore / mib << " MiB before, " << heapAfter / mib
-                             << " MiB after";
-#endif
-            for (const auto& [name, slowest] : result.mSlowest)
-                Log(Debug::Info) << "Sound preload: " << name << " took " << slowest * 1000 << " ms";
-        }
-        catch (const std::exception& e)
-        {
-            Log(Debug::Error) << "Sound preload failed: " << e.what();
-        }
-    }
-
-    void SoundManager::reportStats(unsigned int frameNumber, osg::Stats& stats) const
-    {
-        const SoundBufferPool::Stats& pool = mSoundBuffers.getStats();
-        stats.setAttribute(frameNumber, "Sound Buffer Cache", static_cast<double>(mSoundBuffers.getCacheSize()));
-        stats.setAttribute(frameNumber, "Sound Buffer Misses", static_cast<double>(pool.mMisses));
-        stats.setAttribute(frameNumber, "Sound Buffer Miss Time", pool.mMissSeconds);
-        stats.setAttribute(frameNumber, "Sound Buffer Failed Loads", static_cast<double>(pool.mFailedLoads));
-        stats.setAttribute(frameNumber, "Sound Buffer Evictions", static_cast<double>(pool.mEvictions));
-        stats.setAttribute(frameNumber, "Sound Buffer Evicted Preloaded", static_cast<double>(pool.mEvictedPreloaded));
+        const auto start = std::chrono::steady_clock::now();
+        mSoundBuffers.preload();
+        Log(Debug::Info) << "Sound preload: " << mSoundBuffers.getCacheSize() / (1024.0 * 1024.0) << " MiB in "
+                         << std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count() << " s";
     }
 
     SoundManager::~SoundManager()
     {
-        const SoundBufferPool::Stats& pool = mSoundBuffers.getStats();
-        Log(Debug::Info) << "Sound buffers: " << pool.mMisses << " loaded on demand in " << pool.mMissSeconds * 1000
-                         << " ms, " << pool.mFailedLoads << " failed, " << pool.mEvictions << " evicted ("
-                         << pool.mEvictedBytes / (1024.0 * 1024.0) << " MiB, " << pool.mEvictedPreloaded
-                         << " preloaded)";
         SoundManager::clear();
         mSoundBuffers.clear();
         mOutput.reset();

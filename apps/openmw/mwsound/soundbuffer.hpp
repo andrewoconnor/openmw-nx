@@ -2,11 +2,8 @@
 #define GAME_SOUND_SOUNDBUFFER_H
 
 #include <algorithm>
-#include <cstddef>
 #include <deque>
 #include <unordered_map>
-#include <utility>
-#include <vector>
 
 #include <components/esm/refid.hpp>
 #include <components/vfs/pathutil.hpp>
@@ -62,7 +59,6 @@ namespace MWSound
         float mMaxDist;
         Sound_Handle mHandle = nullptr;
         std::size_t mUses = 0;
-        bool mPreloaded = false;
 
         friend class SoundBufferPool;
     };
@@ -109,41 +105,12 @@ namespace MWSound
 
         void clear();
 
-        struct PreloadResult
-        {
-            std::size_t mRecords = 0;
-            std::size_t mLoaded = 0;
-            std::size_t mBytes = 0;
-            std::size_t mAlreadyLoaded = 0;
-            std::size_t mDuplicates = 0;
-            std::size_t mDuplicateBytes = 0;
-            std::size_t mFailed = 0;
-            std::size_t mOverBudget = 0;
-            std::vector<std::pair<VFS::Path::Normalized, double>> mSlowest;
-        };
-
-        PreloadResult preload(std::size_t budget);
-
-        struct Stats
-        {
-            std::size_t mMisses = 0;
-            double mMissSeconds = 0;
-            std::size_t mFailedLoads = 0;
-            std::size_t mEvictions = 0;
-            std::size_t mEvictedBytes = 0;
-            std::size_t mEvictedPreloaded = 0;
-        };
-
-        const Stats& getStats() const { return mStats; }
+        void preload();
 
         std::size_t getCacheSize() const { return mBufferCacheSize; }
 
-        std::size_t getCacheMin() const { return mBufferCacheMin; }
-
     private:
         SoundBuffer* loadSfx(SoundBuffer* sfx);
-
-        void insertStoreSounds();
 
         SoundOutput* mOutput;
         std::deque<SoundBuffer> mSoundBuffers;
@@ -154,7 +121,6 @@ namespace MWSound
         std::size_t mBufferCacheSize = 0;
         // NOTE: unused buffers are stored in front-newest order.
         std::deque<SoundBuffer*> mUnusedBuffers;
-        Stats mStats;
 
         SoundBuffer* insertSound(const ESM::RefId& soundId, const ESM::Sound& sound);
         SoundBuffer* insertSound(const ESM::RefId& soundId, const ESM4::Sound& sound);

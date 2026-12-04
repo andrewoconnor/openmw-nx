@@ -76,7 +76,6 @@ namespace MWSound
 
     protected:
         bool mInitialized;
-        std::size_t mFailedLoads = 0;
 
         SoundOutput(SoundManager& mgr)
             : mManager(mgr)
@@ -88,8 +87,6 @@ namespace MWSound
         virtual ~SoundOutput() {}
 
         bool isInitialized() const { return mInitialized; }
-
-        std::size_t getFailedLoads() const { return mFailedLoads; }
 
         friend class OpenALOutput;
         friend class SoundManager;
