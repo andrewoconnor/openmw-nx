@@ -90,17 +90,15 @@ namespace Terrain
         unsigned int mWorldUpdateRevision;
     };
 
-    float getReuseDistanceSetting(float defaultDistance);
-
     class ViewDataMap : public osg::Referenced
     {
     public:
-        ViewDataMap()
-            : mReuseDistance(getReuseDistanceSetting(
-                150)) // large value should be safe because the visibility of each node is still updated individually for
-                     // each camera even if the base view was reused. this value also serves as a threshold for when a
-                     // newly loaded LOD gets unloaded again so that if you hover around an LOD transition point the
-                     // LODs won't keep loading and unloading all the time.
+        explicit ViewDataMap(float reuseDistance)
+            : mReuseDistance(
+                reuseDistance) // large value should be safe because the visibility of each node is still updated
+                               // individually for each camera even if the base view was reused. this value also serves
+                               // as a threshold for when a newly loaded LOD gets unloaded again so that if you hover
+                               // around an LOD transition point the LODs won't keep loading and unloading all the time.
             , mExpiryDelay(1.f)
             , mWorldUpdateRevision(0)
         {

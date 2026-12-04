@@ -212,3 +212,12 @@ Terrain Settings
    evaluated to be below any visible terrain chunk, potentially improving performance in many scenes.
 
    You may want to opt out of it if it causes framerate instability or inappropriately invisible water on your setup.
+
+.. omw-setting::
+   :title: view reuse distance
+   :type: float32
+   :range: 1 to 4096
+   :default: 150
+
+   Distance in world units a camera can move before its terrain view is rebuilt.
+   Larger values rebuild the view less often, for example when the camera jumps behind the player.

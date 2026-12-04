@@ -38,6 +38,8 @@ namespace Settings
         SettingValue<float> mObjectPagingMinSizeCostMultiplier{ mIndex, "Terrain",
             "object paging min size cost multiplier", makeMaxStrictSanitizerFloat(0) };
         SettingValue<bool> mWaterCulling{ mIndex, "Terrain", "water culling" };
+        SettingValue<float> mViewReuseDistance{ mIndex, "Terrain", "view reuse distance",
+            makeClampSanitizerFloat(1, 4096) };
     };
 }
 

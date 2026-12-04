@@ -194,3 +194,13 @@ Shadows Settings
 
    Minimum near/far ratio for Light Space Perspective Shadow Map.
    Controls distribution of shadow detail near and far from the camera.
+
+.. omw-setting::
+   :title: stagger shadow map updates
+   :type: boolean
+   :range: true, false
+   :default: false
+
+   With a shadow update interval above 1, updates each shadow map on a different frame instead of
+   all of them on the same frame. With an interval of 2 and two shadow maps, one shadow map is drawn
+   every frame, so the cost is spread evenly.

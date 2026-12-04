@@ -82,6 +82,16 @@ Sound Settings
    old buffers will be unloaded until it reaches the size specified by the buffer cache min setting.
    This setting must be greater than or equal to the buffer cache min setting.
 
+.. omw-setting::
+   :title: preload sound effects
+   :type: boolean
+   :range: true, false
+   :default: false
+
+   Decodes every sound effect record while the game data loads, until the sound buffer cache reaches
+   the size of the buffer cache min setting. Sounds then play without loading on the main thread the
+   first time, at the cost of a longer startup and the memory of the cache.
+
 
 .. omw-setting::
    :title: hrtf enable

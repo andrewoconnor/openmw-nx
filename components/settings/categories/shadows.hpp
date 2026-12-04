@@ -44,6 +44,7 @@ namespace Settings
         SettingValue<bool> mEnableIndoorShadows{ mIndex, "Shadows", "enable indoor shadows" };
         SettingValue<int> mShadowUpdateInterval{ mIndex, "Shadows", "shadow update interval",
             makeClampSanitizerInt(1, 4) };
+        SettingValue<bool> mStaggerShadowMapUpdates{ mIndex, "Shadows", "stagger shadow map updates" };
         SettingValue<float> mShadowFrustumExpansionBase{ mIndex, "Shadows", "shadow frustum expansion base",
             makeClampSanitizerFloat(0.0, 0.15) };
         SettingValue<float> mShadowFrustumExpansionPerSkip{ mIndex, "Shadows", "shadow frustum expansion per skip",

@@ -2,11 +2,9 @@
 
 #include <algorithm>
 #include <chrono>
-#include <cstdlib>
 #include <map>
 #include <numeric>
 #include <sstream>
-#include <string_view>
 
 #include <osg/Matrixf>
 
@@ -165,8 +163,7 @@ namespace MWSound
 
     void SoundManager::preloadSounds()
     {
-        const char* const flag = std::getenv("OPENMW_SOUND_PRELOAD");
-        if (flag == nullptr || std::string_view(flag) != "1" || !mOutput->isInitialized())
+        if (!Settings::sound().mPreloadSoundEffects || !mOutput->isInitialized())
             return;
         const auto start = std::chrono::steady_clock::now();
         mSoundBuffers.preload();

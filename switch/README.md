@@ -84,7 +84,9 @@ These defaults differ from OpenMW's, and are baked into `defaults.bin` (see
 - `antialiasing = 2`, `antialias alpha test = true`;
 - shadows on, from objects, actors and the player, not terrain: `number of shadow maps = 2`,
   `maximum shadow map distance = 4096`, `shadow map resolution = 2048`,
-  `shadow update interval = 2`;
+  `shadow update interval = 2`, `stagger shadow map updates = true`;
+- `buffer cache min = 144`, `buffer cache max = 160`, `preload sound effects = true`;
+- `view reuse distance = 512`;
 - the navmesh disk cache read from `switch/openmw/navmesh.db`, never written
   (`enable nav mesh disk cache = true`, `write to navmeshdb = false`).
 
@@ -153,19 +155,6 @@ The homebrew menu can't pass environment variables, so OpenMW reads them from an
     # Record terrain preload requests, chunk builds and the chunks each view first draws, to be read on a
     # PC with scripts/analyze-terrain-trace.py from the openmw-nx2 repository.
     OPENMW_TERRAIN_TRACE=/switch/openmw/terrain-trace.csv
-
-    # Distance in units a camera can move before its terrain view is rebuilt. The port sets 512;
-    # OpenMW's own default is 150.
-    OPENMW_TERRAIN_REUSE_DISTANCE=150
-
-    # Decode and upload every sound effect record while the game data loads, up to the sound buffer
-    # cache's minimum size. The log reports the size loaded and how long it took.
-    # On by default; 0 turns it off.
-    OPENMW_SOUND_PRELOAD=0
-
-    # With shadow update interval 2 and two shadow maps, render one shadow map per frame, alternating,
-    # instead of both every second frame. On by default; 0 turns it off.
-    OPENMW_SHADOW_STAGGER=0
 
     # Frames per second at 120 Hz and at 60 Hz, and whether to allow VRR, for nwindowSetFrameRates.
     # 0 presents every refresh. 0,60,1 is the default. An empty value presents once every 1/60 s.

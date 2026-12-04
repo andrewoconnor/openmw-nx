@@ -300,10 +300,10 @@ namespace Terrain
     QuadTreeWorld::QuadTreeWorld(osg::Group* parent, osg::Group* compileRoot, Resource::ResourceSystem* resourceSystem,
         Storage* storage, unsigned int nodeMask, unsigned int preCompileMask, unsigned int borderMask,
         int compMapResolution, float compMapLevel, float lodFactor, int vertexLodMod, float maxCompGeometrySize,
-        bool debugChunks, ESM::RefId worldspace, double expiryDelay)
+        bool debugChunks, ESM::RefId worldspace, double expiryDelay, float viewReuseDistance)
         : TerrainGrid(
             parent, compileRoot, resourceSystem, storage, nodeMask, worldspace, expiryDelay, preCompileMask, borderMask)
-        , mViewDataMap(new ViewDataMap)
+        , mViewDataMap(new ViewDataMap(viewReuseDistance))
         , mQuadTreeBuilt(false)
         , mLodFactor(lodFactor)
         , mVertexLodMod(vertexLodMod)
