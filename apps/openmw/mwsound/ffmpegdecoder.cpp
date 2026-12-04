@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <memory>
 #include <stdexcept>
+#include <string_view>
 #include <utility>
 
 #include <components/debug/debuglog.hpp>
@@ -337,6 +338,8 @@ namespace MWSound
             // stream with empty parameters; that counts as a failed attempt too.
             opened = openContext(fname.value().data(), fmt, true, ioCtx, formatCtxPtr, stream)
                 && hasCompleteAudioParameters(**stream);
+            if (opened && std::string_view(fmt->name) == "wav")
+                formatCtxPtr->probesize = 32;
             if (!opened)
             {
                 mDataStream->clear();
