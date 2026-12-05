@@ -259,9 +259,15 @@ namespace Debug
             {
             }
 
-            void write(const char* str, std::streamsize size, Level /*level*/)
+            void write(const char* str, std::streamsize size, Level level)
             {
                 mStream.write(str, size);
+#ifdef __SWITCH__
+                if (level > Warning)
+                    return;
+#else
+                (void)level;
+#endif
                 mStream.flush();
             }
 
@@ -358,6 +364,9 @@ namespace Debug
         static std::unique_ptr<std::ostream> rawStderr = nullptr;
         static std::unique_ptr<std::mutex> rawStderrMutex = nullptr;
         static std::ofstream logfile;
+#ifdef __SWITCH__
+        static char logfileBuffer[64 * 1024];
+#endif
 
 #if defined(_WIN32) && defined(_DEBUG)
         static boost::iostreams::stream_buffer<DebugOutput> sb;
@@ -407,6 +416,9 @@ namespace Debug
 
 #if !(defined(_WIN32) && defined(_DEBUG))
         const std::string logName = Misc::StringUtils::lowerCase(appName) + ".log";
+#ifdef __SWITCH__
+        logfile.rdbuf()->pubsetbuf(logfileBuffer, sizeof(logfileBuffer));
+#endif
         logfile.open(logDir / logName, std::ios::out);
 
         Identity log(logfile);
@@ -429,6 +441,11 @@ namespace Debug
             Crash::CrashCatcher::instance()->updateDumpPath(logDir);
         }
 #endif
+    }
+
+    void flushLog()
+    {
+        logfile.flush();
     }
 
     int wrapApplication(
@@ -502,6 +519,10 @@ namespace Debug
 
             ret = 1;
         }
+
+#ifdef __SWITCH__
+        flushLog();
+#endif
 
         // Restore cout and cerr
         std::cout.rdbuf(rawStdout->rdbuf());

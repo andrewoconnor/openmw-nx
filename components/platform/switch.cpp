@@ -20,6 +20,7 @@
 #include <ouncevk/profile.h>
 #include <switch.h>
 
+#include <components/debug/debugging.hpp>
 #include <components/debug/debuglog.hpp>
 
 #include "switchprofiler.hpp"
@@ -126,6 +127,7 @@ namespace Platform::Switch
                                      "/switch/openmw. It is in "
                 + getApplicationDirectory().string());
         nxcrashSetLogPath(("sdmc:" + (getApplicationDirectory() / "config" / "crash.log").string()).c_str());
+        nxcrashSetAbortCallback([] { Debug::flushLog(); });
         nxfsguardSetDenyCallback([](const char* operation, const char* path) {
             Log(Debug::Error) << "Blocked a write outside OpenMW's folders: " << operation << " " << path;
         });

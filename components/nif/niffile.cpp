@@ -542,8 +542,11 @@ namespace Nif
         if (writeDebug)
             Log(Debug::Verbose) << "NIF Debug: Reading file: '" << mFilename << "'";
 
-        const std::array<std::uint64_t, 2> fileHash = Files::getHash(mFilename, *stream);
-        mHash.append(reinterpret_cast<const char*>(fileHash.data()), fileHash.size() * sizeof(std::uint64_t));
+        if (mComputeHash)
+        {
+            const std::array<std::uint64_t, 2> fileHash = Files::getHash(mFilename, *stream);
+            mHash.append(reinterpret_cast<const char*>(fileHash.data()), fileHash.size() * sizeof(std::uint64_t));
+        }
 
         NIFStream nif(*this, std::move(stream), mEncoder);
 

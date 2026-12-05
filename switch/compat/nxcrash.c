@@ -13,11 +13,18 @@ extern char __rodata_start[];
 
 static char sLogPath[FS_MAX_PATH] = "sdmc:/switch/openmw/config/crash.log";
 
+static void (*sAbortCallback)(void) = NULL;
+
 void __real_abort(void) __attribute__((noreturn));
 
 void nxcrashSetLogPath(const char* path)
 {
     snprintf(sLogPath, sizeof(sLogPath), "%s", path);
+}
+
+void nxcrashSetAbortCallback(void (*callback)(void))
+{
+    sAbortCallback = callback;
 }
 
 static void writeFormat(int fd, const char* format, ...)
@@ -78,6 +85,10 @@ static void writeThread(int fd)
 
 void __wrap_abort(void)
 {
+    void (*const callback)(void) = sAbortCallback;
+    sAbortCallback = NULL;
+    if (callback != NULL)
+        callback();
     const int fd = openLog();
     if (fd >= 0)
     {

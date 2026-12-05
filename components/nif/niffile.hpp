@@ -119,6 +119,7 @@ namespace Nif
 
         bool& mUseSkinning;
         const ToUTF8::StatelessUtf8Encoder* mEncoder;
+        bool mComputeHash = true;
 
         static std::atomic_bool sLoadUnsupportedFiles;
         static std::atomic_bool sWriteNifDebugLog;
@@ -133,6 +134,8 @@ namespace Nif
 
         /// Parse the file
         void parse(Files::IStreamPtr&& stream);
+
+        void setComputeHash(bool value) { mComputeHash = value; }
 
         /// Get a given record
         Record* getRecord(size_t index) const { return mRecords.at(index).get(); }

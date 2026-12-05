@@ -220,6 +220,7 @@ namespace Resource
         {
             auto file = std::make_shared<Nif::NIFFile>(name);
             Nif::Reader reader(*file, mEncoder);
+            reader.setComputeHash(false);
             reader.parse(mVFS->get(name));
             NifOsg::Loader::loadKf(*file, *loaded.get());
         }

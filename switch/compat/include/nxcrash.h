@@ -7,6 +7,8 @@ extern "C" {
 
 void nxcrashSetLogPath(const char* path);
 
+void nxcrashSetAbortCallback(void (*callback)(void));
+
 #ifdef __cplusplus
 }
 #endif
