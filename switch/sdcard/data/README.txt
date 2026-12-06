@@ -1,6 +1,4 @@
-Copy your Morrowind folder, the one with Morrowind.ini and "Data Files" in it, into switch/openmw.
-OpenMW finds it there.
-
-Or copy the contents of Morrowind's "Data Files" folder here, so that this folder contains
-Morrowind.esm, Morrowind.bsa, Tribunal.esm, Tribunal.bsa, Bloodmoon.esm, Bloodmoon.bsa and the
-Fonts, Music, Sound, Splash, Video and other folders, and put Morrowind.ini in switch/openmw.
+Copy everything in your Morrowind folder's "Data Files" folder here, and Morrowind.ini from the
+Morrowind folder to switch/openmw. This folder then contains Morrowind.esm, Morrowind.bsa and the
+Fonts, Music, Sound, Splash, Video and other folders, plus Tribunal.esm, Tribunal.bsa, Bloodmoon.esm
+and Bloodmoon.bsa if you have the expansions.

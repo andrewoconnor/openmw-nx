@@ -26,9 +26,9 @@ yaml-cpp are downloaded and built as part of the build. Linking needs more than 
 
 1. Copy the contents of `build-switch2/sdcard` to the root of the SD card. This creates
    `switch/openmw`. Nothing in it is user data, so the same step updates an existing installation.
-2. Copy your Morrowind folder, the one with `Morrowind.ini` and `Data Files` in it, into
-   `switch/openmw`, for example as `switch/openmw/Morrowind`. OpenMW finds the folder by its
-   `Data Files`.
+2. Copy everything in Morrowind's `Data Files` folder into `switch/openmw/data`, and
+   `Morrowind.ini` from the Morrowind folder into `switch/openmw`. The card then has
+   `switch/openmw/data/Morrowind.esm` and `switch/openmw/Morrowind.ini`.
 3. Open the homebrew menu **by holding R while starting a game**, then start OpenMW.
 
 On first start, OpenMW writes `switch/openmw/config/openmw.cfg`. It lists Morrowind, plus Tribunal

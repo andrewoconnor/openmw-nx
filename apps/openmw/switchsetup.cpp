@@ -50,9 +50,11 @@ namespace OMW
         {
             gameFolder = findGameFolder(root);
             if (gameFolder.empty())
-                throw std::runtime_error("Morrowind.esm was not found.\n\nCopy your Morrowind folder, the one with "
-                                         "Morrowind.ini and \"Data Files\" in it, to sdmc:"
-                    + root.string() + " and start OpenMW again.");
+                throw std::runtime_error(
+                    "Morrowind.esm was not found.\n\nCopy everything in Morrowind's "
+                    "\"Data Files\" folder to sdmc:"
+                    + (root / "data").string() + ", and Morrowind.ini to sdmc:" + root.string()
+                    + ", then start OpenMW again.");
             dataDir = gameFolder / "Data Files";
             cfg["data"].push_back("\"" + dataDir.string() + "\"");
         }
